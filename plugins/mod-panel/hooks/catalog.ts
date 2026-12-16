@@ -14,7 +14,7 @@ export const INFO: Record<string, ModInfo> = {
   'prompt-shaper': { title: 'Prompt Shaper', what: 'For prompts of 150 words or more: asks what is missing, then makes a clear brief', tip: '/prompt-shaper on|off|undo' },
   'progress-bars': { title: 'Progress Bars', what: 'A bar above the prompt for each prompt, with time and tokens, kept after the answer', tip: '/progress-bars on|off|clear|max <n>' },
   'theme-studio': { title: 'Theme Studio', what: 'Changes the look: backdrop, colours and spinner', tip: '/theme-studio <theme> | off' },
-  'saved-corrections': { title: 'Saved Corrections', what: 'Keeps your corrections as lasting rules', tip: '/corrections' },
+  'saved-corrections': { title: 'Saved Corrections', what: 'Offers to keep your corrections as lasting rules (a bar above the prompt)', tip: '/corrections' },
   filetree: { title: 'File Tree', what: 'File tree pane with git status and Claude activity', tip: '/file-tree' },
   'chat-handoff': { title: 'Chat Handoff', what: 'Moves a long chat to a fresh one with a summary', tip: '/chat-handoff-refresh' },
   'privacy-mask': { title: 'Privacy Mask', what: 'Hides emails, phone numbers and keys on screen', tip: '/privacy-mask' },
@@ -33,6 +33,20 @@ export const SHEETS: readonly Sheet[] = [
       { name: 'Your blocked files', actions: [{ label: 'Show', command: 'token-guard', args: 'list' }] },
     ],
     fields: [{ label: 'Block a file', placeholder: 'path, *.ext or name, e.g. *.csv', command: 'token-guard', prefix: 'block' }],
+  },
+  {
+    name: 'privacy-mask',
+    short: 'Mask',
+    groups: [{ name: 'Hide emails, phones, amounts', actions: [{ label: 'On', command: 'privacy-mask', args: 'on' }, { label: 'Off', command: 'privacy-mask', args: 'off' }] }],
+  },
+  {
+    name: 'saved-corrections',
+    short: 'Rules',
+    groups: [
+      { name: 'Suggest rules from my corrections', actions: [{ label: 'On', command: 'corrections', args: 'auto on' }, { label: 'Off', command: 'corrections', args: 'auto off' }] },
+      { name: 'My rules', actions: [{ label: 'Show', command: 'corrections' }] },
+    ],
+    fields: [{ label: 'Add a rule', placeholder: 'e.g. Use pnpm, not npm', command: 'corrections', prefix: 'add' }],
   },
   {
     name: 'prompt-shaper',

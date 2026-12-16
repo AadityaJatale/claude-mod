@@ -1,6 +1,6 @@
 {
   "name": "privacy-mask",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "/privacy-mask hides emails, phone numbers and money amounts on screen, for screen sharing and recordings. Display only: what Claude reads is unchanged.",
   "author": { "name": "aadit" },
   "license": "MIT"

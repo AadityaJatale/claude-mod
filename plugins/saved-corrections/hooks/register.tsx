@@ -8,6 +8,11 @@ import { addRule, askFor, listText, looksLikeCorrection, ruleFrom, sectionText }
 const COMMAND = 'corrections'
 const RULES_KEY = 'rules'
 const AUTO_KEY = 'auto'
+const SELF = 'saved-corrections'
+const PERSON_ORIGINS = new Set(['composer', 'bridge', 'sdk', 'slack-ping'])
+
+// The bar above the prompt: a rule just proposed (waiting for Save) or just saved (with Undo).
+let offer: { rule: string; saved: boolean } | undefined
 
 async function rulesOf($: EngineInterface): Promise<string[]> {
   const v = await $.store.get(RULES_KEY)
@@ -24,8 +29,9 @@ async function learn($: EngineInterface, text: string): Promise<void> {
   if (!r.isAnswered) return
   const rule = ruleFrom(r.text, known)
   if (!rule) return
-  await $.store.set(RULES_KEY, addRule(await rulesOf($), rule))
-  $.ui.toast(`Saved correction: ${rule}  (/corrections to see or remove)`)
+  if (await isAuto($)) await $.store.set(RULES_KEY, addRule(await rulesOf($), rule))
+  offer = { rule, saved: await isAuto($) }
+  $.ui.invalidate('ui.render')
 }
 
 async function runCommand($: EngineInterface, args: string): Promise<string> {
@@ -72,11 +78,44 @@ export const register: Register = on => {
   on('command.run', { command: COMMAND }, async ($, e) => ({ text: await runCommand($, e.args), isTextDisplayOnly: true }))
 
   on('prompt.submit', async ($, e, next) => {
-    if (!e.command && !e.isMeta && !e.origin && looksLikeCorrection(e.text) && (await isAuto($))) {
+    const person = !e.origin || PERSON_ORIGINS.has(String((e.origin as { kind?: unknown }).kind))
+    if (!e.command && !e.isMeta && person && looksLikeCorrection(e.text)) {
       $.session.waitUntil(learn($, e.text).catch(() => undefined), { label: 'saved-corrections' })
     }
     return next(e)
   }).catch(($, e, next) => next(e))
+
+  on('ui.press', { plugin: SELF, element: /^sc-.+$/ }, async ($, e) => {
+    const rule = offer?.rule
+    if (rule && e.element === 'sc-save') await $.store.set(RULES_KEY, addRule(await rulesOf($), rule))
+    if (rule && e.element === 'sc-undo') await $.store.set(RULES_KEY, (await rulesOf($)).filter(r => r !== rule))
+    offer = undefined
+    $.ui.invalidate('ui.render')
+    return { element: e.element }
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (!offer || e.props.hasSurvey) return next(e)
+    const rest = await next(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="column">
+        {rest}
+        <Box flexDirection="row" gap={2}>
+          <Text color="#f59e0b">{offer.saved ? '✓ Saved as a rule:' : '💡 Save as a rule?'}</Text>
+          <Box flexShrink={1}>
+            <Text wrap="truncate-end">{offer.rule}</Text>
+          </Box>
+          {offer.saved ? (
+            <Button key="sc-undo" plain label="Undo" onPress={() => undefined} />
+          ) : (
+            <Button key="sc-save" plain label="Save" onPress={() => undefined} />
+          )}
+          <Button key="sc-skip" plain dimColor label="✕" onPress={() => undefined} />
+        </Box>
+      </Box>
+    )
+  })
 
   on('prompt.compose', async ($, e, next) => {
     const result = await next(e)

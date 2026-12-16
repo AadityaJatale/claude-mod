@@ -4,7 +4,7 @@ Hides private details on screen while you share your screen or record a demo. Wh
 emails, phone numbers and money amounts as `[email hidden]`, `[phone hidden]` and `[amount hidden]`, in your messages,
 Claude's replies and tool results.
 
-Only the drawing changes. The stored chat, what Claude reads and what `/copy` copies stay exactly as they were.
+It is on as soon as the mod is on (say `/privacy-mask off` to show details). Only the drawing changes. The stored chat, what Claude reads and what `/copy` copies stay exactly as they were.
 
 ## Commands
 

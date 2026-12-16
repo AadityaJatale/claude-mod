@@ -9,7 +9,8 @@ const KEY = 'isOn'
 const COMMAND = 'privacy-mask'
 
 // read on every drawing, so it is kept here and refreshed from the store at start and on each change
-let isOn = false
+// on by default: with the mod switched on, private details are hidden until you say /privacy-mask off
+let isOn = true
 
 async function setOn($: EngineInterface, want: boolean): Promise<void> {
   isOn = want
@@ -20,7 +21,7 @@ async function setOn($: EngineInterface, want: boolean): Promise<void> {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    isOn = (await $.store.get(KEY)) === true
+    isOn = (await $.store.get(KEY)) !== false
     await $.command.register({
       name: COMMAND,
       description: 'Hide emails, phone numbers and amounts on screen: on, off, or no word to switch',
@@ -46,17 +47,9 @@ export const register: Register = on => {
     }
   })
 
-  on('ui.render', { component: 'UserMessage' }, ($, e, next) =>
-    isOn ? next({ ...e, props: { ...e.props, text: maskText(e.props.text) } }) : next(e),
-  )
-
-  on('ui.render', { component: 'AssistantMessage' }, ($, e, next) =>
-    isOn ? next({ ...e, props: { ...e.props, text: maskText(e.props.text) } }) : next(e),
-  )
-
-  on('ui.render', { component: 'ToolResult' }, ($, e, next) =>
-    isOn && e.props.output !== undefined
-      ? next({ ...e, props: { ...e.props, output: maskDeep(e.props.output) as typeof e.props.output } })
-      : next(e),
-  )
+  for (const component of ['UserMessage', 'AssistantMessage', 'ToolResult', 'ToolUse', 'Thinking'] as const) {
+    on('ui.render', { component } as never, ($, e: { props: object }, next: (e: never) => unknown) =>
+      isOn ? next({ ...e, props: maskDeep(e.props) } as never) : next(e as never),
+    )
+  }
 }

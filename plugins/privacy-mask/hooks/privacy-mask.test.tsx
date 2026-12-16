@@ -32,27 +32,27 @@ test('the command switches the mask, and messages draw masked while it is on', a
   mock.store(on)
   on('command.register', () => ({ value: { command: 'privacy-mask' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.status', () => ({ value: undefined }))
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>{(e.props as { text?: string }).text ?? ''}</Text>
   })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const before = await $.ui.mount({ ...MESSAGE, surface })
-    expect((await before.find({ type: 'Text' }))?.text).toBe('Reach me at jo@corp.dev')
-    await before.unmount()
-  }
 
-  const turnedOn = await $.command.run({ command: 'privacy-mask', args: 'on' } as never)
-  expect(turnedOn.text).toContain('Privacy Mask is on')
-
+  // masked from the start: switching the mod on is enough
   for (const surface of ['terminal', 'desktop'] as const) {
-    const after = await $.ui.mount({ ...MESSAGE, surface })
-    expect((await after.find({ type: 'Text' }))?.text).toBe('Reach me at [email hidden]')
-    await after.unmount()
+    const m = await $.ui.mount({ ...MESSAGE, surface })
+    expect((await m.find({ type: 'Text' }))?.text).toBe('Reach me at [email hidden]')
+    await m.unmount()
   }
 
   const turnedOff = await $.command.run({ command: 'privacy-mask', args: 'off' } as never)
   expect(turnedOff.text).toBe('Privacy Mask is off.')
+  const plain = await $.ui.mount({ ...MESSAGE, surface: 'desktop' })
+  expect((await plain.find({ type: 'Text' }))?.text).toBe('Reach me at jo@corp.dev')
+  await plain.unmount()
+
+  const turnedOn = await $.command.run({ command: 'privacy-mask', args: 'on' } as never)
+  expect(turnedOn.text).toContain('Privacy Mask is on')
 })
