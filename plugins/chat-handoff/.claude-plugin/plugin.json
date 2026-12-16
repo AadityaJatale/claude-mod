@@ -1,0 +1,7 @@
+{
+  "name": "chat-handoff",
+  "version": "1.0.0",
+  "description": "/chat-handoff-refresh moves a long chat to a fresh one: it writes a handoff note (goal, done so far, next steps, files) and starts the new chat from it.",
+  "author": { "name": "aadit" },
+  "license": "MIT"
+}

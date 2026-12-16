@@ -1,0 +1,14 @@
+# Claude Code writes these engine type files locally; they are not part of the mods
+.claude-plugin/types/
+plugins/*/.claude-plugin/types/
+
+# Build and test output
+node_modules/
+*.log
+*.tmp
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

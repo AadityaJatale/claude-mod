@@ -1,0 +1,71 @@
+{
+  "name": "aadit-mods",
+  "owner": {
+    "name": "aadit"
+  },
+  "metadata": {
+    "description": "Ten Claude Code mods: token savings, model and effort picking, prompt shaping, progress bars, saved corrections, chat handoff, privacy mask, a mod panel, a file tree and themes. Local only."
+  },
+  "plugins": [
+    {
+      "name": "token-guard",
+      "source": "./plugins/token-guard",
+      "description": "Cuts wasted tokens: read guards, output trimming, danger confirmations, search budget, spend and overhead reports.",
+      "category": "productivity"
+    },
+    {
+      "name": "effortless",
+      "source": "./plugins/effortless",
+      "description": "Model & Effort: a Haiku judge picks model and effort per prompt and subagent. Uses extra Haiku calls.",
+      "category": "productivity"
+    },
+    {
+      "name": "prompt-shaper",
+      "source": "./plugins/prompt-shaper",
+      "description": "Prompt Shaper: turns a long, rambling prompt into a clear brief before Claude reads it. Uses a Haiku call per long prompt.",
+      "category": "productivity"
+    },
+    {
+      "name": "progress-bars",
+      "source": "./plugins/progress-bars",
+      "description": "Progress Bars: live progress bars above the prompt for Claude's multi-step work, with a line per helper agent.",
+      "category": "productivity"
+    },
+    {
+      "name": "saved-corrections",
+      "source": "./plugins/saved-corrections",
+      "description": "Saved Corrections: your corrections become short rules Claude follows in every later chat. /corrections edits them.",
+      "category": "productivity"
+    },
+    {
+      "name": "chat-handoff",
+      "source": "./plugins/chat-handoff",
+      "description": "Chat Handoff: /chat-handoff-refresh moves a long chat to a fresh one, carried over by a handoff note.",
+      "category": "productivity"
+    },
+    {
+      "name": "privacy-mask",
+      "source": "./plugins/privacy-mask",
+      "description": "Privacy Mask: hides emails, phone numbers and money amounts on screen while you share or record.",
+      "category": "productivity"
+    },
+    {
+      "name": "filetree",
+      "source": "./plugins/filetree",
+      "description": "File Tree: an IDE-style tree of the session folder with git status and what Claude reads and writes.",
+      "category": "productivity"
+    },
+    {
+      "name": "theme-studio",
+      "source": "./plugins/theme-studio",
+      "description": "Theme Studio: animated backdrops, colours, spinners and sounds for the desktop app.",
+      "category": "productivity"
+    },
+    {
+      "name": "mod-panel",
+      "source": "./plugins/mod-panel",
+      "description": "Mod Panel: /mods lists the mods that load and switches any of them off or on.",
+      "category": "productivity"
+    }
+  ]
+}

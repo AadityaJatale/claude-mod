@@ -1,0 +1,10 @@
+{
+  "name": "progress-bars",
+  "version": "1.0.0",
+  "description": "Live progress bars above the prompt for Claude's multi-step work, with a line for each helper agent running. /progress-bars on, off or clear.",
+  "author": {
+    "name": "aadit"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

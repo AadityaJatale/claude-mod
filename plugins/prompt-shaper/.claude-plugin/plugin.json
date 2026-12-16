@@ -1,0 +1,7 @@
+{
+  "name": "prompt-shaper",
+  "version": "1.0.0",
+  "description": "Turns a long, rambling prompt into a clear brief (goal, context, requirements, done when) before Claude reads it. /prompt-shaper auto, ask, off or undo.",
+  "author": { "name": "aadit" },
+  "license": "MIT"
+}

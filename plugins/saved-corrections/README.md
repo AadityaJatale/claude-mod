@@ -1,0 +1,29 @@
+# Saved Corrections (`saved-corrections`)
+
+Stops you from correcting Claude about the same thing twice. When a message reads like a correction or a standing
+preference ("don't use npm here, use pnpm", "from now on write the test first"), a small, fast model turns it into
+one short rule in the background. The rule is saved and added to the system prompt of every later chat, so Claude
+follows it without being told again. A toast tells you each time a rule is saved.
+
+Ordinary requests are not sent anywhere: only messages with correction words (don't, never, always, instead, from now
+on, and the like) are checked, and the small model answers NONE when the message is only about the task at hand.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/corrections` | Lists the saved rules. |
+| `/corrections add <rule>` | Saves a rule you write yourself. |
+| `/corrections remove <n>` | Removes rule number n. |
+| `/corrections clear` | Removes every rule. |
+| `/corrections auto on` / `off` | Turns automatic saving on or off. Saved rules still apply when it is off. |
+
+Up to 50 rules are kept; the oldest goes first.
+
+## Files
+
+- `hooks/rules.ts`: the pure rules (spotting a correction, the question to the small model, checking its answer).
+- `hooks/register.tsx`: the command, the prompt hook and the system prompt section.
+- `hooks/saved-corrections.test.ts`: tests (`claude plugin test .`).
+
+MIT licence, see `LICENSE`.
