@@ -44,6 +44,6 @@ test('/mods off and on store the switch and ask for a reload', async ($, on) => 
 })
 
 test('footer chips mark a mod that is off', () => {
-  expect(chipLabel('theme-studio', true, true)).toBe('✕ theme-studio')
-  expect(chipLabel('theme-studio', false, false)).toBe(' theme-studio ')
+  expect(chipLabel('theme-studio', true, true)).toBe('✕◐\uFE0E')
+  expect(chipLabel('mystery', false, false)).toBe(' M ')
 })

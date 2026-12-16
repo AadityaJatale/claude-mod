@@ -31,4 +31,4 @@ MIT licence, see `LICENSE`.
 
 ## Footer buttons
 
-A row of buttons sits beside the folder and branch at the bottom of the chat: one per mod, plus **Switchboard**. Click a mod's button to switch it off or on (a cross marks one that is off); the mods reload to apply it. Switchboard shows the full list.
+A row of buttons sits beside the folder and branch at the bottom of the chat: one icon per mod, plus the power icon (Switchboard). Click a mod's button to switch it off or on (a cross before the icon marks one that is off); the mods reload to apply it. The power icon shows the full list.

@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { chipLabel, listing, remember, resolveName, SELF, switchOff, switchOn } from './panel'
+import { chipLabel, listing, SWITCHBOARD, remember, resolveName, SELF, switchOff, switchOn } from './panel'
 import type { Seen } from './panel'
 
 // Mod Panel: /mods lists the mods that load, and switches any of them off or on. A mod switched off is
@@ -94,7 +94,7 @@ export const register: Register = on => {
             {names.map(n => (
               <Button key={`mod-${n}`} plain dimColor={off.includes(n)} label={chipLabel(n, off.includes(n), desk)} onPress={() => flip($, n)} />
             ))}
-            <Button key="switchboard" plain dimColor label={desk ? 'Switchboard' : ' Switchboard '} onPress={() => $.ui.toast(listing(seen, off))} />
+            <Button key="switchboard" plain dimColor label={desk ? SWITCHBOARD : ` ${SWITCHBOARD} `} onPress={() => $.ui.toast(listing(seen, off))} />
           </Box>
           {below}
         </Box>
