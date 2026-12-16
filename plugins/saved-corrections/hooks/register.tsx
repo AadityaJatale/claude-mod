@@ -29,8 +29,8 @@ async function learn($: EngineInterface, text: string): Promise<void> {
   if (!r.isAnswered) return
   const rule = ruleFrom(r.text, known)
   if (!rule) return
-  if (await isAuto($)) await $.store.set(RULES_KEY, addRule(await rulesOf($), rule))
-  offer = { rule, saved: await isAuto($) }
+  // never saved on its own: the bar asks, and only Save keeps it
+  offer = { rule, saved: false }
   $.ui.invalidate('ui.render')
 }
 
@@ -88,8 +88,7 @@ export const register: Register = on => {
   on('ui.press', { plugin: SELF, element: /^sc-.+$/ }, async ($, e) => {
     const rule = offer?.rule
     if (rule && e.element === 'sc-save') await $.store.set(RULES_KEY, addRule(await rulesOf($), rule))
-    if (rule && e.element === 'sc-undo') await $.store.set(RULES_KEY, (await rulesOf($)).filter(r => r !== rule))
-    offer = undefined
+        offer = undefined
     $.ui.invalidate('ui.render')
     return { element: e.element }
   })
@@ -102,16 +101,12 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {rest}
         <Box flexDirection="row" gap={2}>
-          <Text color="#f59e0b">{offer.saved ? '✓ Saved as a rule:' : '💡 Save as a rule?'}</Text>
+          <Text color="#f59e0b">💡 Save this as a rule?</Text>
           <Box flexShrink={1}>
             <Text wrap="truncate-end">{offer.rule}</Text>
           </Box>
-          {offer.saved ? (
-            <Button key="sc-undo" plain label="Undo" onPress={() => undefined} />
-          ) : (
-            <Button key="sc-save" plain label="Save" onPress={() => undefined} />
-          )}
-          <Button key="sc-skip" plain dimColor label="✕" onPress={() => undefined} />
+          <Button key="sc-save" plain label="Yes, save" onPress={() => undefined} />
+          <Button key="sc-skip" plain dimColor label="No" onPress={() => undefined} />
         </Box>
       </Box>
     )

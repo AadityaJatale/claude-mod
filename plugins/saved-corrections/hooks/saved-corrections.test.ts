@@ -35,14 +35,12 @@ test('a correction becomes a rule in the system prompt; the command edits the li
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   await $.prompt.submit({ text: "No, don't use npm, use pnpm", wait: true, origin: undefined } as never)
-  // the rule is learnt in the background; give it a moment
-  const listedNow = async () => (await $.command.run({ command: 'corrections', args: '' } as never)).text ?? ''
-  for (let i = 0; i < 50 && !(await listedNow()).includes('pnpm'); i++) {
-    await clock.advance(10)
-  }
+  // the rule is proposed in a bar and never saved without a yes
+  await clock.advance(500)
   const listed = await $.command.run({ command: 'corrections', args: '' } as never)
-  expect(listed.text).toContain('1. Use pnpm, not npm.')
+  expect(listed.text).toContain('0 rules')
 
+  await $.command.run({ command: 'corrections', args: 'add Use pnpm, not npm.' } as never)
   const composed = await $.prompt.compose({
     model: 'claude-test',
     promptModel: 'claude-test',

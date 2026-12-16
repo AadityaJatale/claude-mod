@@ -14,7 +14,7 @@ It starts switched off; once the mod is on, the mask is on (say `/privacy-mask o
 | `/privacy-mask on` / `off` | Sets it. |
 | `/privacy-mask status` | Says whether it is on. |
 
-The choice is kept for new chats. While the mask is on, the status line says `Privacy Mask on`.
+The choice is kept for new chats.
 
 ## What it hides
 

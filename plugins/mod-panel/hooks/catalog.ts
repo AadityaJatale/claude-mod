@@ -38,7 +38,7 @@ export const SHEETS: readonly Sheet[] = [
     name: 'saved-corrections',
     short: 'Rules',
     groups: [
-      { name: 'Suggest rules from my corrections', actions: [{ label: 'On', command: 'corrections', args: 'auto on' }, { label: 'Off', command: 'corrections', args: 'auto off' }] },
+      { name: 'Offer to save my corrections as rules', actions: [{ label: 'On', command: 'corrections', args: 'auto on' }, { label: 'Off', command: 'corrections', args: 'auto off' }] },
       { name: 'My rules', actions: [{ label: 'Show', command: 'corrections' }] },
     ],
     fields: [{ label: 'Add a rule', placeholder: 'e.g. Use pnpm, not npm', command: 'corrections', prefix: 'add' }],

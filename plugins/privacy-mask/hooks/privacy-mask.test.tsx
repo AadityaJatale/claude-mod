@@ -32,7 +32,6 @@ test('the command switches the mask, and messages draw masked while it is on', a
   mock.store(on)
   on('command.register', () => ({ value: { command: 'privacy-mask' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('ui.status', () => ({ value: undefined }))
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>{(e.props as { text?: string }).text ?? ''}</Text>

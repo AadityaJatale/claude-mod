@@ -16,7 +16,7 @@ on, and the like) are checked, and the small model answers NONE when the message
 | `/corrections add <rule>` | Saves a rule you write yourself. |
 | `/corrections remove <n>` | Removes rule number n. |
 | `/corrections clear` | Removes every rule. |
-| `/corrections auto on` / `off` | Turns automatic saving on or off. Saved rules still apply when it is off. |
+| `/corrections auto on` / `off` | Turns the "Save this as a rule?" bar on or off. A rule is saved only when you press Yes. |
 
 Up to 50 rules are kept; the oldest goes first.
 

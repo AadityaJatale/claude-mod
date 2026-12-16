@@ -15,7 +15,6 @@ let isOn = true
 async function setOn($: EngineInterface, want: boolean): Promise<void> {
   isOn = want
   await $.store.set(KEY, want)
-  $.ui.status(want ? 'Privacy Mask on' : undefined)
   $.ui.invalidate('ui.render')
 }
 
@@ -28,7 +27,6 @@ export const register: Register = on => {
       argumentHint: '[on | off | status]',
       immediate: true,
     })
-    if (isOn) $.ui.status('Privacy Mask on')
     return next(e)
   })
 
