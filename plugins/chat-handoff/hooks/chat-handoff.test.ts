@@ -25,7 +25,7 @@ test('digest, files and the note are built from the rows', async () => {
   expect(note).toContain('- src/login.tsx')
 })
 
-test('the command leaves this chat alone and fills the next session with the note', async ($, on) => {
+test('the command puts the handoff prompt in this chat\'s box and keeps nothing for another session', async ($, on) => {
   mock.store(on)
   const clock = mock.clock(on)
   on('command.register', () => ({ value: { command: 'chat-handoff-refresh' } }))
@@ -50,8 +50,6 @@ test('the command leaves this chat alone and fills the next session with the not
     loaded.push(e)
     return { skip: 'not expected' }
   })
-  let sessionId = 'old-chat'
-  on('session.id', () => ({ value: sessionId }))
   const filled: string[] = []
   on('prompt.fill', (_, e) => {
     filled.push((e as { text: string }).text)
@@ -60,15 +58,13 @@ test('the command leaves this chat alone and fills the next session with the not
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   const done = await $.command.run({ command: 'chat-handoff-refresh', args: '' } as never)
-  expect(done.text).toContain('Open a new session')
-  await clock.advance(500)
-  expect(loaded.length).toBe(0)
-  expect(filled.length).toBe(0)
-
-  // the new session opens
-  sessionId = 'new-chat'
-  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  await clock.advance(5000)
+  expect(done.text).toContain('put in the prompt box')
   expect(filled.length).toBe(1)
   expect(filled[0]).toContain('Ship the login page')
+  expect(loaded.length).toBe(0)
+
+  // another session opening later gets nothing
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.advance(60_000)
+  expect(filled.length).toBe(1)
 })
