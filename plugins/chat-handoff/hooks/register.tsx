@@ -16,18 +16,29 @@ let working = false
 let switchedOff = false
 let checkedAt = 0
 
-// Mod Panel switches a mod off by emptying its hooks.json; an open chat keeps the hooks it loaded,
-// so the bar looks at that file itself and hides as soon as it is emptied.
+// Mod Panel switches a mod off by emptying its hooks.json and marking it in <config>/mods/switches.json; an open chat
+// keeps the hooks it loaded, so the bar reads both itself and hides as soon as either says off.
 async function isSwitchedOff($: EngineInterface): Promise<boolean> {
   const now = Date.now()
   if (now - checkedAt < 1000) return switchedOff
   checkedAt = now
+  let off = false
   try {
     const text = String(await $.fs.read(`${$.plugin.root}/hooks/hooks.json`))
-    switchedOff = !text.includes('register')
+    off = !text.includes('register')
   } catch {
-    switchedOff = false
+    off = false
   }
+  if (!off) {
+    try {
+      const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME')) || ''
+      const all = JSON.parse(String(await $.fs.read(`${home}/.claude/mods/switches.json`))) as Record<string, unknown>
+      off = all[SELF] === false
+    } catch {
+      // no switches file: on
+    }
+  }
+  switchedOff = off
   return switchedOff
 }
 

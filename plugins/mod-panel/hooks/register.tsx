@@ -82,6 +82,30 @@ async function syncInstalled($: EngineInterface): Promise<void> {
     if (OFF_BY_DEFAULT.includes(n) && !(await offList($)).includes(n)) await setSwitch($, n, true).catch(() => undefined)
   }
   await $.store.set('defaulted', done)
+  // an update installs a fresh folder with a full hooks.json: switch the mods that are off off again there
+  for (const n of await offList($)) {
+    await swapHooks($, n, true).catch(() => false)
+    await writeSwitchFile($, n, true).catch(() => undefined)
+  }
+}
+
+// <config>/mods/switches.json: { "<mod>": false } while a mod is off, read by mods that check their switch
+// themselves (they see it at once, before a reload). Other keys in the file are kept.
+async function writeSwitchFile($: EngineInterface, name: string, off: boolean): Promise<void> {
+  const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME')) || ''
+  if (!home) return
+  const path = `${home}/.claude/mods/switches.json`
+  let all: Record<string, unknown> = {}
+  try {
+    const parsed = JSON.parse(await readText($, path))
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) all = parsed as Record<string, unknown>
+  } catch {
+    all = {}
+  }
+  if (off === (all[name] === false)) return
+  if (off) all[name] = false
+  else delete all[name]
+  await $.fs.write(path, `${JSON.stringify(all, null, 2)}\n`)
 }
 
 // Off: keep the mod's hooks.json beside it and leave an empty one. On: put the kept one back.
@@ -108,6 +132,7 @@ async function setSwitch($: EngineInterface, name: string, wantOff: boolean): Pr
   const off = await offList($)
   await $.store.set(OFF_KEY, wantOff ? switchOff(off, name) : switchOn(off, name))
   const swapped = await swapHooks($, name, wantOff).catch(() => false)
+  await writeSwitchFile($, name, wantOff).catch(() => undefined)
   const when = swapped ? 'after your next message' : 'after a reload (↻)'
   return `${titleOf(name)} is ${wantOff ? 'off' : 'on'}. It takes effect ${when}.`
 }
