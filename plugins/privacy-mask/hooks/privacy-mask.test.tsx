@@ -3,10 +3,10 @@ import { expect, mock, test } from 'claude-code/testing'
 import { countPrivate, maskDeep, maskText } from './mask'
 
 test('emails, phones and amounts are hidden; ordinary text stays', async () => {
-  expect(maskText('Write to sam.lee+work@example.co.uk today')).toBe('Write to [email hidden] today')
-  expect(maskText('Call +44 7700 900123 or (020) 7946 0958')).toBe('Call [phone hidden] or [phone hidden]')
+  expect(maskText('Write to sam.lee+work@example.co.uk today')).toBe('Write to '+'▒'.repeat(24)+' today')
+  expect(maskText('Call +44 7700 900123 or (020) 7946 0958')).toBe('Call '+'▒'.repeat(15)+' or '+'▒'.repeat(15))
   expect(maskText('It costs $1,200.50, or 499 USD, or ₹ 2,000')).toBe(
-    'It costs [amount hidden], or [amount hidden], or [amount hidden]',
+    'It costs ▒▒▒▒▒▒▒▒▒, or ▒▒▒▒▒▒▒, or ▒▒▒▒▒',
   )
   expect(maskText('Clone git@github.com:me/repo at 2026-12-16, v1.20.3, id 123456789')).toBe(
     'Clone git@github.com:me/repo at 2026-12-16, v1.20.3, id 123456789',
@@ -16,9 +16,9 @@ test('emails, phones and amounts are hidden; ordinary text stays', async () => {
 test('counts and deep masking keep the shape', async () => {
   expect(countPrivate('a@b.io, $5 and +1 415 555 0100')).toEqual({ email: 1, amount: 1, phone: 1 })
   expect(maskDeep({ stdout: 'mail a@b.io', code: 0, lines: ['$9'] })).toEqual({
-    stdout: 'mail [email hidden]',
+    stdout: 'mail ▒▒▒▒▒▒',
     code: 0,
-    lines: ['[amount hidden]'],
+    lines: ['▒▒▒▒'],
   })
 })
 
@@ -43,7 +43,7 @@ test('the command switches the mask, and messages draw masked while it is on', a
   // masked from the start: switching the mod on is enough
   for (const surface of ['terminal', 'desktop'] as const) {
     const m = await $.ui.mount({ ...MESSAGE, surface })
-    expect((await m.find({ type: 'Text' }))?.text).toBe('Reach me at [email hidden]')
+    expect((await m.find({ type: 'Text' }))?.text).toBe('Reach me at '+'▒'.repeat(11))
     await m.unmount()
   }
 

@@ -2,11 +2,8 @@
 
 export type MaskKind = 'email' | 'phone' | 'amount'
 
-export const LABEL: Record<MaskKind, string> = {
-  email: '[email hidden]',
-  phone: '[phone hidden]',
-  amount: '[amount hidden]',
-}
+// Hidden text is drawn as a blur of shaded blocks, as long as the text it covers (at most 24 wide).
+export const blur = (m: string): string => '▒'.repeat(Math.min(Math.max(m.length, 4), 24))
 
 // name@domain.tld; a match followed by ':' is an ssh address (git@host:owner/repo) and stays
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![A-Za-z0-9.-]|:)/g
@@ -42,9 +39,9 @@ function looksLikePhone(match: string): boolean {
 export function maskText(text: string): string {
   if (!text) return text
   return text
-    .replace(EMAIL, LABEL.email)
-    .replace(AMOUNT, LABEL.amount)
-    .replace(PHONE, m => (looksLikePhone(m) ? LABEL.phone : m))
+    .replace(EMAIL, blur)
+    .replace(AMOUNT, blur)
+    .replace(PHONE, m => (looksLikePhone(m) ? blur(m) : m))
 }
 
 /** Counts what `maskText` would hide, by kind. */

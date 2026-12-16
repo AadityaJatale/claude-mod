@@ -35,11 +35,6 @@ export const SHEETS: readonly Sheet[] = [
     fields: [{ label: 'Block a file', placeholder: 'path, *.ext or name, e.g. *.csv', command: 'token-guard', prefix: 'block' }],
   },
   {
-    name: 'privacy-mask',
-    short: 'Mask',
-    groups: [{ name: 'Hide emails, phones, amounts', actions: [{ label: 'On', command: 'privacy-mask', args: 'on' }, { label: 'Off', command: 'privacy-mask', args: 'off' }] }],
-  },
-  {
     name: 'saved-corrections',
     short: 'Rules',
     groups: [
@@ -47,11 +42,6 @@ export const SHEETS: readonly Sheet[] = [
       { name: 'My rules', actions: [{ label: 'Show', command: 'corrections' }] },
     ],
     fields: [{ label: 'Add a rule', placeholder: 'e.g. Use pnpm, not npm', command: 'corrections', prefix: 'add' }],
-  },
-  {
-    name: 'prompt-shaper',
-    short: 'Shaper',
-    groups: [{ name: 'Mode', actions: ['On', 'Off'].map(l => ({ label: l, command: 'prompt-shaper', args: l.toLowerCase() })) }],
   },
   {
     name: 'progress-bars',
@@ -104,3 +94,6 @@ export function order(names: readonly string[]): { configurable: string[]; plain
 
 /** hooks.json for a mod switched off: it loads with nothing in it. */
 export const EMPTY_HOOKS = '{ "modules": [], "hooks": {} }\n'
+
+/** Mods that start switched off the first time they are seen. Everything else starts on. */
+export const OFF_BY_DEFAULT: readonly string[] = ['privacy-mask', 'chat-handoff']

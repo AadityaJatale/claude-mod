@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { EMPTY_HOOKS, INFO, order, sheetOf, SHEETS, titleOf } from './catalog'
+import { EMPTY_HOOKS, INFO, OFF_BY_DEFAULT, order, sheetOf, SHEETS, titleOf } from './catalog'
 import type { Sheet } from './catalog'
 import { listing, RELOAD_ICON, remember, resolveName, SELF, SWITCHBOARD, switchOff, switchOn } from './panel'
 import type { Seen } from './panel'
@@ -73,6 +73,15 @@ async function syncInstalled($: EngineInterface): Promise<void> {
   const off = await offList($)
   const keep = off.filter(n => names.includes(n))
   if (keep.length !== off.length) await $.store.set(OFF_KEY, keep)
+  // first time a mod is seen: the ones that start off are switched off, once
+  const doneV = await $.store.get('defaulted')
+  const done = Array.isArray(doneV) ? doneV.filter((n): n is string => typeof n === 'string') : []
+  for (const n of names) {
+    if (done.includes(n)) continue
+    done.push(n)
+    if (OFF_BY_DEFAULT.includes(n) && !(await offList($)).includes(n)) await setSwitch($, n, true).catch(() => undefined)
+  }
+  await $.store.set('defaulted', done)
 }
 
 // Off: keep the mod's hooks.json beside it and leave an empty one. On: put the kept one back.

@@ -1,10 +1,10 @@
 # Privacy Mask (`privacy-mask`)
 
 Hides private details on screen while you share your screen or record a demo. While it is on, the transcript draws
-emails, phone numbers and money amounts as `[email hidden]`, `[phone hidden]` and `[amount hidden]`, in your messages,
+emails, phone numbers and money amounts as `blurred blocks (▒▒▒▒), in your messages,
 Claude's replies and tool results.
 
-It is on as soon as the mod is on (say `/privacy-mask off` to show details). Only the drawing changes. The stored chat, what Claude reads and what `/copy` copies stay exactly as they were.
+It starts switched off; once the mod is on, the mask is on (say `/privacy-mask off` to show details). Only the drawing changes. The stored chat, what Claude reads and what `/copy` copies stay exactly as they were.
 
 ## Commands
 
