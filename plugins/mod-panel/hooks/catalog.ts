@@ -40,9 +40,8 @@ export const SHEETS: readonly Sheet[] = [
   {
     name: 'prompt-shaper',
     short: 'Shaper',
-    groups: [{ name: 'Mode', actions: ['Auto', 'Ask', 'Off'].map(l => ({ label: l, command: 'prompt-shaper', args: l.toLowerCase() })) }],
+    groups: [{ name: 'Mode', actions: ['Auto', 'Ask'].map(l => ({ label: l, command: 'prompt-shaper', args: l.toLowerCase() })) }],
   },
-  { name: 'progress-bars', short: 'Progress', groups: [{ name: 'Bars', actions: [{ label: 'Show / hide', command: 'progress-bars' }] }] },
   {
     name: 'effortless',
     short: 'Model',
@@ -66,7 +65,6 @@ export const SHEETS: readonly Sheet[] = [
           ['Paper Light', 'paper-light'],
         ].map(([label, id]) => ({ label: label!, command: 'theme-studio', args: id! })),
       },
-      { name: 'Back to normal', actions: [{ label: 'Off', command: 'theme-studio', args: 'off' }] },
     ],
   },
 ]
