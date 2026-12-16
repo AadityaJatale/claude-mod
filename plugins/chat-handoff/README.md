@@ -1,5 +1,7 @@
 # Chat Handoff (`chat-handoff`)
 
+A **⤴ New chat from this discussion** bar sits above the prompt: press it to start a fresh chat from a handoff note.
+
 Moves a long chat to a fresh one without losing the thread. Long chats get slow, costly and forgetful;
 `/chat-handoff-refresh` reads the conversation, has a model write a handoff note (Goal, Done so far, Current state,
 Decisions and preferences, Next steps, Open questions, plus the files the chat touched), and starts a fresh chat whose

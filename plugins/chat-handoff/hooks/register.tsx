@@ -10,6 +10,8 @@ const COMMAND = 'chat-handoff-refresh'
 const PENDING_KEY = 'pendingNote'
 const LAST_KEY = 'lastNote'
 const SWAP_DELAY_MS = 200
+const SELF = 'chat-handoff'
+let working = false
 
 async function writeNote($: EngineInterface, focus: string): Promise<string | undefined> {
   const read = await $.session.messages({ last: 400 })
@@ -70,6 +72,41 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => ({ text: await handOff($, e.args), isTextDisplayOnly: true }))
+
+  // A bar above the prompt: one press starts a fresh chat from this discussion.
+  on('ui.press', { plugin: SELF, element: 'ch-new' }, async ($, e) => {
+    if (!working) {
+      working = true
+      $.ui.invalidate('ui.render')
+      $.clock.after(SWAP_DELAY_MS, () => {
+        void handOff($, '')
+          .then(msg => {
+            if (msg.startsWith('Chat Handoff could not')) $.ui.toast(msg)
+          })
+          .catch(() => $.ui.toast('Chat Handoff could not write a note. Nothing changed.'))
+          .finally(() => {
+            working = false
+            $.ui.invalidate('ui.render')
+          })
+      })
+    }
+    return { element: e.element }
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) return next(e)
+    const rest = await next(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="column">
+        {rest}
+        <Box flexDirection="row" gap={2}>
+          <Button key="ch-new" plain label={working ? '⤴ Writing the handoff note…' : '⤴ New chat from this discussion'} onPress={() => undefined} />
+          <Text dimColor>carries this chat over in a handoff note</Text>
+        </Box>
+      </Box>
+    )
+  })
 
   on('session.load', async ($, e, next) => {
     const result = await next(e)
