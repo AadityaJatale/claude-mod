@@ -9,6 +9,7 @@ import type { Row } from './note'
 const COMMAND = 'chat-handoff-refresh'
 const PENDING_KEY = 'pendingNote'
 const PENDING_AT_KEY = 'pendingNoteAt'
+const PENDING_FROM_KEY = 'pendingNoteFrom'
 const PENDING_FOR_MS = 60 * 60 * 1000
 const LAST_KEY = 'lastNote'
 const PRESS_DELAY_MS = 200
@@ -16,6 +17,8 @@ const SELF = 'chat-handoff'
 let working = false
 let switchedOff = false
 let checkedAt = 0
+let fillStarted = false
+let startedAt = 0
 
 // Mod Panel switches a mod off by emptying its hooks.json; an open chat keeps the hooks it loaded,
 // so the bar looks at that file itself and hides as soon as it is emptied.
@@ -50,7 +53,7 @@ async function handOff($: EngineInterface, args: string): Promise<string> {
   }
   const isPreview = /^preview\b/i.test(args.trim())
   const focus = args.trim().replace(/^preview\b/i, '').trim()
-  $.ui.toast('Chat Handoff: writing the handoff noteâ€¦')
+  $.ui.toast('Chat Handoff: writing the handoff note…')
   const note = await writeNote($, focus)
   if (!note) return 'Chat Handoff could not write a note (the chat is too short, or the model did not answer). Nothing changed.'
   await $.store.set(LAST_KEY, note)
@@ -59,28 +62,53 @@ async function handOff($: EngineInterface, args: string): Promise<string> {
   // A mod cannot open another session: the note waits, and the next session that opens fills its prompt box with it.
   await $.store.set(PENDING_KEY, note)
   await $.store.set(PENDING_AT_KEY, Date.now())
+  await $.store.set(PENDING_FROM_KEY, await $.session.id())
   $.ui.toast('Chat Handoff: note ready. Open a new session; the note fills its prompt box. This chat stays as it is.', { timeoutMs: 15_000 })
   return 'Handoff note written. Open a new session: the note fills its prompt box, ready to send. This chat stays as it is. (/chat-handoff-refresh paste puts it in any prompt box; preview shows it.)'
 }
 
-async function fillPending($: EngineInterface): Promise<void> {
+// true once there is nothing more to try: no note, an old one, the writer's chat, or the box took it
+async function fillPending($: EngineInterface): Promise<boolean> {
   const note = await $.store.get(PENDING_KEY)
-  if (typeof note !== 'string' || !note) return
+  if (typeof note !== 'string' || !note) return true
   const at = await $.store.get(PENDING_AT_KEY)
   if (typeof at !== 'number' || Date.now() - at > PENDING_FOR_MS) {
     // an old note is not for this session; /chat-handoff-refresh paste still brings it back
     await $.store.delete(PENDING_KEY)
-    return
+    return true
   }
+  // only a session opened after the note was written takes it; the chat that wrote it keeps its own box
+  if (startedAt < at || (await $.store.get(PENDING_FROM_KEY)) === (await $.session.id())) return true
   const r = await $.prompt.fill({ text: note })
-  if (r.isFilled) {
+  // 'unanswered': the app may have taken it; a second replace would only write the same text
+  if (r.isFilled || r.refusal === 'unanswered') {
     await $.store.delete(PENDING_KEY)
     await $.store.delete(PENDING_AT_KEY)
+    await $.store.delete(PENDING_FROM_KEY)
+    return true
   }
+  return false
+}
+
+// The desktop app draws a new session's box some time after the session starts: keep trying until it takes the note.
+function startFilling($: EngineInterface): void {
+  if (fillStarted) return
+  fillStarted = true
+  const delays = [300, 1000, 2000, 4000, 8000, 15_000, 30_000, 60_000]
+  const attempt = (i: number): void => {
+    void fillPending($)
+      .catch(() => false)
+      .then(done => {
+        if (!done && i + 1 < delays.length) $.clock.after((delays[i + 1] ?? 0) - (delays[i] ?? 0), () => attempt(i + 1))
+      })
+  }
+  $.clock.after(delays[0] ?? 0, () => attempt(0))
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    startedAt = Date.now()
+    fillStarted = false
     await $.command.register({
       name: COMMAND,
       description: 'Write a handoff note of this chat for a new session. Add a focus, or preview / paste.',
@@ -88,9 +116,7 @@ export const register: Register = on => {
     })
     // a new session opens: a waiting note fills its prompt box
     const waiting = await $.store.get(PENDING_KEY)
-    if (typeof waiting === 'string' && waiting) {
-      for (const ms of [400, 1500, 4000]) $.clock.after(ms, () => void fillPending($).catch(() => undefined))
-    }
+    if (typeof waiting === 'string' && waiting) startFilling($)
     return next(e)
   })
 
@@ -118,13 +144,18 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey || (await isSwitchedOff($))) return next(e)
+    // the box is drawn now: a note waiting for a new session goes in
+    if (!fillStarted) {
+      const waiting = await $.store.get(PENDING_KEY)
+      if (typeof waiting === 'string' && waiting) startFilling($)
+    }
     const rest = await next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     return (
       <Box flexDirection="column">
         {rest}
         <Box flexDirection="row" gap={2}>
-          <Button key="ch-new" plain label={working ? 'â¤´ Writing the handoff noteâ€¦' : 'â¤´ Handoff note for a new session'} onPress={() => undefined} />
+          <Button key="ch-new" plain label={working ? '⤴ Writing the handoff note…' : '⤴ Handoff note for a new session'} onPress={() => undefined} />
           <Text dimColor>this chat stays; the new session opens with the note</Text>
         </Box>
       </Box>

@@ -50,6 +50,8 @@ test('the command leaves this chat alone and fills the next session with the not
     loaded.push(e)
     return { skip: 'not expected' }
   })
+  let sessionId = 'old-chat'
+  on('session.id', () => ({ value: sessionId }))
   const filled: string[] = []
   on('prompt.fill', (_, e) => {
     filled.push((e as { text: string }).text)
@@ -64,6 +66,7 @@ test('the command leaves this chat alone and fills the next session with the not
   expect(filled.length).toBe(0)
 
   // the new session opens
+  sessionId = 'new-chat'
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.advance(5000)
   expect(filled.length).toBe(1)
