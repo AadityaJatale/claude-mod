@@ -17,6 +17,7 @@ fresh chat then opens with the note in the prompt box, ready to send.
 | `/chat-handoff-refresh` | Writes the note and moves to a fresh chat. |
 | `/chat-handoff-refresh <focus>` | The same, telling the note what the fresh chat should focus on. |
 | `/chat-handoff-refresh preview` | Shows the note in this chat and moves nowhere. |
+| `/chat-handoff-refresh paste` | Puts the last note in the prompt box, for any chat. |
 
 The old chat stays saved; `/resume` goes back to it.
 

@@ -40,6 +40,12 @@ async function writeNote($: EngineInterface, focus: string): Promise<string | un
 }
 
 async function handOff($: EngineInterface, args: string): Promise<string> {
+  if (/^paste\b/i.test(args.trim())) {
+    const last = await $.store.get(LAST_KEY)
+    if (typeof last !== 'string' || !last) return 'No handoff note yet. Run /chat-handoff-refresh first.'
+    await $.prompt.fill({ text: last })
+    return 'The last handoff note is in the prompt box. Send it to start from it.'
+  }
   const isPreview = /^preview\b/i.test(args.trim())
   const focus = args.trim().replace(/^preview\b/i, '').trim()
   $.ui.toast('Chat Handoff: writing the handoff note…')
@@ -66,7 +72,7 @@ async function swap($: EngineInterface, note: string): Promise<void> {
   } catch {
     // this host cannot swap the chat from a mod: the note waits for /clear
   }
-  $.ui.toast('Chat Handoff: run /clear. The fresh chat opens with the handoff note in the prompt box, ready to send.', {
+  $.ui.toast('Chat Handoff: run /clear. The fresh chat opens with the handoff note in the prompt box. If the box is empty, run /chat-handoff-refresh paste.', {
     timeoutMs: 15_000,
   })
 }
@@ -83,8 +89,13 @@ export const register: Register = on => {
     await $.command.register({
       name: COMMAND,
       description: 'Move this long chat to a fresh one, carried over by a handoff note. Add a focus, or preview.',
-      argumentHint: '[preview] [focus for the fresh chat]',
+      argumentHint: '[preview | paste] [focus for the fresh chat]',
     })
+    // /clear may start a new session instead of reloading this one: a waiting note fills the box when it opens
+    const waiting = await $.store.get(PENDING_KEY)
+    if (typeof waiting === 'string' && waiting) {
+      for (const ms of [400, 1500, 4000]) $.clock.after(ms, () => void fillPending($).catch(() => undefined))
+    }
     return next(e)
   })
 
