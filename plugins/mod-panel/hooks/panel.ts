@@ -42,3 +42,9 @@ export function listing(seen: readonly Seen[], off: readonly string[]): string {
   })
   return ['Mods', ...rows, '', '/mods off <name> switches one off, /mods on <name> back on. Changes apply at the next reload.'].join('\n')
 }
+
+/** A footer chip: the mod name with a cross when it is off; the desktop slot is narrow, so no padding there. */
+export function chipLabel(name: string, isOff: boolean, desk: boolean): string {
+  const text = `${isOff ? '✕ ' : ''}${name}`
+  return desk ? text : ` ${text} `
+}

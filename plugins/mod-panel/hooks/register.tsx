@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { listing, remember, resolveName, SELF, switchOff, switchOn } from './panel'
+import { chipLabel, listing, remember, resolveName, SELF, switchOff, switchOn } from './panel'
 import type { Seen } from './panel'
 
 // Mod Panel: /mods lists the mods that load, and switches any of them off or on. A mod switched off is
@@ -29,6 +29,13 @@ function reload($: EngineInterface): string {
     })
   })
   return 'Reloading mods to apply it.'
+}
+
+// A footer button flips one mod; the footer redraws once the stored list changes.
+async function flip($: EngineInterface, name: string): Promise<void> {
+  const off = await offList($)
+  await $.store.set(OFF_KEY, off.includes(name) ? switchOn(off, name) : switchOff(off, name))
+  reload($)
 }
 
 async function runCommand($: EngineInterface, args: string): Promise<string> {
@@ -70,6 +77,31 @@ export const register: Register = on => {
       immediate: true,
     })
     return next(e)
+  })
+
+  // The row beside the folder and branch: one chip per mod (a cross marks one that is off) and Switchboard.
+  on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
+    const below = await next(e)
+    try {
+      const { Box, Button, Text } = $.ui.resolve(e)
+      const [seen, off] = await Promise.all([seenList($), offList($)])
+      const names = [...new Set([...seen.map(m => m.name), ...off])].filter(n => n !== SELF).sort()
+      const desk = e.surface === 'desktop'
+      return (
+        <Box flexDirection="row" alignItems="center" gap={1}>
+          <Box flexDirection="row" alignItems="center" gap={0}>
+            {desk ? null : <Text dimColor>⚙ </Text>}
+            {names.map(n => (
+              <Button key={`mod-${n}`} plain dimColor={off.includes(n)} label={chipLabel(n, off.includes(n), desk)} onPress={() => flip($, n)} />
+            ))}
+            <Button key="switchboard" plain dimColor label={desk ? 'Switchboard' : ' Switchboard '} onPress={() => $.ui.toast(listing(seen, off))} />
+          </Box>
+          {below}
+        </Box>
+      )
+    } catch {
+      return below
+    }
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => ({ text: await runCommand($, e.args), isTextDisplayOnly: true }))

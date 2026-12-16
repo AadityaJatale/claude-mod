@@ -28,3 +28,7 @@ off still runs, disable it with `/plugin` instead.
 - `hooks/mod-panel.test.ts`: tests (`claude plugin test .`).
 
 MIT licence, see `LICENSE`.
+
+## Footer buttons
+
+A row of buttons sits beside the folder and branch at the bottom of the chat: one per mod, plus **Switchboard**. Click a mod's button to switch it off or on (a cross marks one that is off); the mods reload to apply it. Switchboard shows the full list.
