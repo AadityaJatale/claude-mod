@@ -6,7 +6,7 @@ test('emails, phones and amounts are hidden; ordinary text stays', async () => {
   expect(maskText('Write to sam.lee+work@example.co.uk today')).toBe('Write to '+'▒'.repeat(24)+' today')
   expect(maskText('Call +44 7700 900123 or (020) 7946 0958')).toBe('Call '+'▒'.repeat(15)+' or '+'▒'.repeat(15))
   expect(maskText('It costs $1,200.50, or 499 USD, or ₹ 2,000')).toBe(
-    'It costs ▒▒▒▒▒▒▒▒▒, or ▒▒▒▒▒▒▒, or ▒▒▒▒▒',
+    'It costs ▒▒▒▒▒▒▒▒▒, or ▒▒▒▒▒▒▒, or ▒▒▒▒▒▒▒',
   )
   expect(maskText('Clone git@github.com:me/repo at 2026-12-16, v1.20.3, id 123456789')).toBe(
     'Clone git@github.com:me/repo at 2026-12-16, v1.20.3, id 123456789',
