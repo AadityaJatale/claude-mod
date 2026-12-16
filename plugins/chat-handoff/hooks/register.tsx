@@ -3,13 +3,15 @@ import type { EngineInterface, Register } from 'claude-code'
 import { filesTouched, noteFrom, promptFor } from './note'
 import type { Row } from './note'
 
-// Chat Handoff: /chat-handoff-refresh writes a handoff note of the long chat and starts a fresh chat from it.
-// Where the host cannot swap the chat for a mod, the note waits and fills the prompt box after /clear.
+// Chat Handoff: /chat-handoff-refresh writes a handoff note of the long chat for a new session.
+// This chat is left as it is: the note waits and fills the prompt box of the next session that opens.
 
 const COMMAND = 'chat-handoff-refresh'
 const PENDING_KEY = 'pendingNote'
+const PENDING_AT_KEY = 'pendingNoteAt'
+const PENDING_FOR_MS = 60 * 60 * 1000
 const LAST_KEY = 'lastNote'
-const SWAP_DELAY_MS = 200
+const PRESS_DELAY_MS = 200
 const SELF = 'chat-handoff'
 let working = false
 let switchedOff = false
@@ -48,55 +50,43 @@ async function handOff($: EngineInterface, args: string): Promise<string> {
   }
   const isPreview = /^preview\b/i.test(args.trim())
   const focus = args.trim().replace(/^preview\b/i, '').trim()
-  $.ui.toast('Chat Handoff: writing the handoff note…')
+  $.ui.toast('Chat Handoff: writing the handoff noteâ€¦')
   const note = await writeNote($, focus)
   if (!note) return 'Chat Handoff could not write a note (the chat is too short, or the model did not answer). Nothing changed.'
   await $.store.set(LAST_KEY, note)
   if (isPreview) return note
 
-  // A command cannot swap the conversation it runs in: the swap waits until the command has returned.
+  // A mod cannot open another session: the note waits, and the next session that opens fills its prompt box with it.
   await $.store.set(PENDING_KEY, note)
-  $.clock.after(SWAP_DELAY_MS, () => {
-    void swap($, note)
-  })
-  return 'Handoff note written. Moving to a fresh chat that starts from it… (/chat-handoff-refresh preview shows the note.)'
-}
-
-async function swap($: EngineInterface, note: string): Promise<void> {
-  try {
-    const moved = await $.session.load({ messages: [{ role: 'user', text: note, toolUses: [] }] })
-    if (moved.skip === undefined) {
-      await $.store.delete(PENDING_KEY)
-      return
-    }
-  } catch {
-    // this host cannot swap the chat from a mod: the note waits for /clear
-  }
-  // this host cannot load the note into a chat: clear for the person, and the note fills the box after the clear
-  try {
-    await $.command.run({ command: 'clear', args: '' })
-  } catch {
-    $.ui.toast('Chat Handoff: run /clear. The fresh chat opens with the handoff note in the prompt box. If the box is empty, run /chat-handoff-refresh paste.', {
-      timeoutMs: 15_000,
-    })
-  }
+  await $.store.set(PENDING_AT_KEY, Date.now())
+  $.ui.toast('Chat Handoff: note ready. Open a new session; the note fills its prompt box. This chat stays as it is.', { timeoutMs: 15_000 })
+  return 'Handoff note written. Open a new session: the note fills its prompt box, ready to send. This chat stays as it is. (/chat-handoff-refresh paste puts it in any prompt box; preview shows it.)'
 }
 
 async function fillPending($: EngineInterface): Promise<void> {
   const note = await $.store.get(PENDING_KEY)
   if (typeof note !== 'string' || !note) return
+  const at = await $.store.get(PENDING_AT_KEY)
+  if (typeof at !== 'number' || Date.now() - at > PENDING_FOR_MS) {
+    // an old note is not for this session; /chat-handoff-refresh paste still brings it back
+    await $.store.delete(PENDING_KEY)
+    return
+  }
   const r = await $.prompt.fill({ text: note })
-  if (r.isFilled) await $.store.delete(PENDING_KEY)
+  if (r.isFilled) {
+    await $.store.delete(PENDING_KEY)
+    await $.store.delete(PENDING_AT_KEY)
+  }
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: COMMAND,
-      description: 'Move this long chat to a fresh one, carried over by a handoff note. Add a focus, or preview.',
-      argumentHint: '[preview | paste] [focus for the fresh chat]',
+      description: 'Write a handoff note of this chat for a new session. Add a focus, or preview / paste.',
+      argumentHint: '[preview | paste] [focus for the new session]',
     })
-    // /clear may start a new session instead of reloading this one: a waiting note fills the box when it opens
+    // a new session opens: a waiting note fills its prompt box
     const waiting = await $.store.get(PENDING_KEY)
     if (typeof waiting === 'string' && waiting) {
       for (const ms of [400, 1500, 4000]) $.clock.after(ms, () => void fillPending($).catch(() => undefined))
@@ -106,12 +96,12 @@ export const register: Register = on => {
 
   on('command.run', { command: COMMAND }, async ($, e) => ({ text: await handOff($, e.args), isTextDisplayOnly: true }))
 
-  // A bar above the prompt: one press starts a fresh chat from this discussion.
+  // A bar above the prompt: one press writes the note for the next new session.
   on('ui.press', { plugin: SELF, element: 'ch-new' }, async ($, e) => {
     if (!working) {
       working = true
       $.ui.invalidate('ui.render')
-      $.clock.after(SWAP_DELAY_MS, () => {
+      $.clock.after(PRESS_DELAY_MS, () => {
         void handOff($, '')
           .then(msg => {
             if (msg.startsWith('Chat Handoff could not')) $.ui.toast(msg)
@@ -134,23 +124,10 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {rest}
         <Box flexDirection="row" gap={2}>
-          <Button key="ch-new" plain label={working ? '⤴ Writing the handoff note…' : '⤴ New chat from this discussion'} onPress={() => undefined} />
-          <Text dimColor>carries this chat over in a handoff note</Text>
+          <Button key="ch-new" plain label={working ? 'â¤´ Writing the handoff noteâ€¦' : 'â¤´ Handoff note for a new session'} onPress={() => undefined} />
+          <Text dimColor>this chat stays; the new session opens with the note</Text>
         </Box>
       </Box>
     )
   })
-
-  // After /clear no session.start fires: the same process goes on, so the box is filled when the old chat ends.
-  on('session.end', async ($, e, next) => {
-    if (e.reason === 'clear') for (const ms of [300, 1000, 2500, 5000]) $.clock.after(ms, () => void fillPending($).catch(() => undefined))
-    return next(e)
-  }).catch(($, e, next) => next(e))
-
-  on('session.load', async ($, e, next) => {
-    const result = await next(e)
-    const isClear = e.id === undefined && (e.messages?.length ?? 0) === 0
-    if (isClear && result.skip === undefined) await fillPending($).catch(() => undefined)
-    return result
-  }).catch(($, e, next) => next(e))
 }

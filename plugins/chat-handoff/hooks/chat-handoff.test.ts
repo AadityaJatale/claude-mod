@@ -25,16 +25,12 @@ test('digest, files and the note are built from the rows', async () => {
   expect(note).toContain('- src/login.tsx')
 })
 
-test('the command asks to move to a fresh chat, and leaves the note for /clear when refused', async ($, on) => {
+test('the command leaves this chat alone and fills the next session with the note', async ($, on) => {
   mock.store(on)
   const clock = mock.clock(on)
   on('command.register', () => ({ value: { command: 'chat-handoff-refresh' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  const toasts: string[] = []
-  on('ui.toast', (_, e) => {
-    toasts.push(String((e as { text?: string }).text ?? JSON.stringify(e)))
-    return { value: undefined }
-  })
+  on('ui.toast', () => ({ value: undefined }))
   on('session.messages', () => ({
     value: [
       { role: 'user', text: 'Build the login page', toolUses: [] },
@@ -49,17 +45,27 @@ test('the command asks to move to a fresh chat, and leaves the note for /clear w
       usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
     },
   }))
-  // The kit cannot stand for a swap that binds a new chat, so the host here refuses it, as the desktop app may.
   const loaded: unknown[] = []
   on('session.load', (_, e) => {
     loaded.push(e)
-    return { skip: 'not in this host' }
+    return { skip: 'not expected' }
+  })
+  const filled: string[] = []
+  on('prompt.fill', (_, e) => {
+    filled.push((e as { text: string }).text)
+    return { isFilled: true }
   })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
-  const moved = await $.command.run({ command: 'chat-handoff-refresh', args: '' } as never)
-  expect(moved.text).toContain('Moving to a fresh chat')
+  const done = await $.command.run({ command: 'chat-handoff-refresh', args: '' } as never)
+  expect(done.text).toContain('Open a new session')
   await clock.advance(500)
-  expect(JSON.stringify(loaded[0])).toContain('Ship the login page')
-  expect(toasts.at(-1)).toContain('run /clear')
+  expect(loaded.length).toBe(0)
+  expect(filled.length).toBe(0)
+
+  // the new session opens
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.advance(5000)
+  expect(filled.length).toBe(1)
+  expect(filled[0]).toContain('Ship the login page')
 })
