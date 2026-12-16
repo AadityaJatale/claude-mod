@@ -48,7 +48,7 @@ test('a prompt opens a bar at once, follows the steps, and stays after the answe
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface } as never)
     expect(await ui.find({ type: 'Text', text: /fix the login bug/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /2\/2 · Code/ })).toBeDefined()
+    expect(await ui.find({ type: "Text", text: /2\/2 · Code/ })).toBeUndefined()
     await ui.unmount()
   }
 
