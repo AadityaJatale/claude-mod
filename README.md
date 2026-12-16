@@ -1,4 +1,4 @@
-# aadit-mods
+# claude-mods
 
 Ten Claude Code mods. Everything runs from the mods' own files: no web requests, no update checks.
 
