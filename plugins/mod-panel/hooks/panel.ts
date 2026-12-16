@@ -43,17 +43,7 @@ export function listing(seen: readonly Seen[], off: readonly string[]): string {
   return ['Mods', ...rows, '', '/mods off <name> switches one off, /mods on <name> back on. Changes apply at the next reload.'].join('\n')
 }
 
-// One monochrome symbol per mod (text presentation, U+FE0E), so it takes the footer's muted ink.
+// Monochrome symbols (text presentation, U+FE0E), so they take the footer's muted ink.
 const V = '\uFE0E'
-export const ICONS: Record<string, string> = {
-  'token-guard': '⛨', effortless: '⚡', filetree: '☰', 'theme-studio': '◐', 'prompt-shaper': '✎',
-  'progress-bars': '▥', 'saved-corrections': '✓', 'chat-handoff': '⇄', 'privacy-mask': '◉',
-}
-export const SWITCHBOARD = '⏻' + V
-
-/** A footer chip: the mod's icon (first letter if it has none), a cross before it when the mod is off. */
-export function chipLabel(name: string, isOff: boolean, desk: boolean): string {
-  const icon = ICONS[name] ? ICONS[name] + V : (name[0] ?? '?').toUpperCase()
-  const text = `${isOff ? '✕' : ''}${icon}`
-  return desk ? text : ` ${text} `
-}
+export const RELOAD_ICON = '↻' + V
+export const SWITCHBOARD = '⚙' + V

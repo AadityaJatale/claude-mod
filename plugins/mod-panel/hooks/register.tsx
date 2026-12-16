@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { chipLabel, listing, SWITCHBOARD, remember, resolveName, SELF, switchOff, switchOn } from './panel'
+import { listing, RELOAD_ICON, SWITCHBOARD, remember, resolveName, SELF, switchOff, switchOn } from './panel'
 import type { Seen } from './panel'
 
 // Mod Panel: /mods lists the mods that load, and switches any of them off or on. A mod switched off is
@@ -58,11 +58,23 @@ function reload($: EngineInterface): string {
   return 'Reloading mods to apply it.'
 }
 
-// A footer button flips one mod; the footer redraws once the stored list changes.
-async function flip($: EngineInterface, name: string): Promise<void> {
+const PANE = 'mod-panel-switchboard'
+
+function reloadNow($: EngineInterface): void {
+  $.command.run({ command: 'reload-plugins', args: '' }).catch(() => {
+    $.ui.toast('Mod Panel: run /reload-plugins (or start a new chat) to apply the switch.')
+  })
+}
+
+function openBoard($: EngineInterface): void {
+  $.ui.open({ id: PANE, title: 'Switchboard' }).catch(() => $.ui.toast('Mod Panel: no free pane to open the Switchboard in.'))
+}
+
+async function flipAndRedraw($: EngineInterface, name: string): Promise<void> {
   const off = await offList($)
+  if (name === SELF) return
   await $.store.set(OFF_KEY, off.includes(name) ? switchOn(off, name) : switchOff(off, name))
-  reload($)
+  void $.ui.invalidate('ui.render')
 }
 
 async function runCommand($: EngineInterface, args: string): Promise<string> {
@@ -107,28 +119,47 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // The row beside the folder and branch: one chip per mod (a cross marks one that is off) and Switchboard.
+  // The row beside the folder and branch: reload the mods, and open the Switchboard pane.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const below = await next(e)
     try {
       const { Box, Button, Text } = $.ui.resolve(e)
-      const [seen, off] = await Promise.all([seenList($), offList($)])
-      const names = [...new Set([...seen.map(m => m.name), ...off])].filter(n => n !== SELF).sort()
       const desk = e.surface === 'desktop'
       return (
         <Box flexDirection="row" alignItems="center" gap={1}>
           <Box flexDirection="row" alignItems="center" gap={0}>
             {desk ? null : <Text dimColor>⚙ </Text>}
-            {names.map(n => (
-              <Button key={`mod-${n}`} plain dimColor={off.includes(n)} label={chipLabel(n, off.includes(n), desk)} onPress={() => flip($, n)} />
-            ))}
-            <Button key="switchboard" plain dimColor label={desk ? SWITCHBOARD : ` ${SWITCHBOARD} `} onPress={() => $.ui.toast(listing(seen, off))} />
+            <Button key="mods-reload" plain dimColor label={desk ? RELOAD_ICON : ` ${RELOAD_ICON} `} onPress={() => reloadNow($)} />
+            <Button key="mods-switchboard" plain dimColor label={desk ? SWITCHBOARD : ` ${SWITCHBOARD} `} onPress={() => openBoard($)} />
           </Box>
           {below}
         </Box>
       )
     } catch {
       return below
+    }
+  })
+
+  // The Switchboard pane: every mod with its switch; a press flips it and the pane redraws.
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e, next) => {
+    try {
+      const { Box, Button, Text } = $.ui.resolve(e)
+      const [seen, off] = await Promise.all([seenList($), offList($)])
+      const names = [...new Set([...seen.map(m => m.name), ...off])].sort()
+      return (
+        <Box flexDirection="column" gap={1}>
+          <Text bold>Switchboard</Text>
+          {names.map(n => (
+            <Box key={`row-${n}`} flexDirection="row" gap={1}>
+              <Button plain label={off.includes(n) ? '[ off ]' : '[ on  ]'} onPress={() => flipAndRedraw($, n)} />
+              <Text dimColor={off.includes(n)}>{n}{n === SELF ? ' (this panel)' : ''}</Text>
+            </Box>
+          ))}
+          <Text dimColor>Changes apply after a reload: press {RELOAD_ICON} in the footer.</Text>
+        </Box>
+      )
+    } catch {
+      return next(e)
     }
   })
 

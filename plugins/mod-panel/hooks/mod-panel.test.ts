@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { chipLabel, listing, remember, resolveName, switchOff, switchOn } from './panel'
+import { listing, remember, resolveName, switchOff, switchOn } from './panel'
 
 test('names resolve, switches flip and the listing shows them', async () => {
   const names = ['privacy-mask', 'progress-bars', 'theme-studio']
@@ -41,9 +41,4 @@ test('/mods off and on store the switch and ask for a reload', async ($, on) => 
   expect(back.text).toContain('theme-studio switched on.')
   await clock.advance(500)
   expect(reloads.length).toBe(2)
-})
-
-test('footer chips mark a mod that is off', () => {
-  expect(chipLabel('theme-studio', true, true)).toBe('✕◐\uFE0E')
-  expect(chipLabel('mystery', false, false)).toBe(' M ')
 })
