@@ -12,6 +12,23 @@ const LAST_KEY = 'lastNote'
 const SWAP_DELAY_MS = 200
 const SELF = 'chat-handoff'
 let working = false
+let switchedOff = false
+let checkedAt = 0
+
+// Mod Panel switches a mod off by emptying its hooks.json; an open chat keeps the hooks it loaded,
+// so the bar looks at that file itself and hides as soon as it is emptied.
+async function isSwitchedOff($: EngineInterface): Promise<boolean> {
+  const now = Date.now()
+  if (now - checkedAt < 1000) return switchedOff
+  checkedAt = now
+  try {
+    const text = String(await $.fs.read(`${$.plugin.root}/hooks/hooks.json`))
+    switchedOff = !text.includes('register')
+  } catch {
+    switchedOff = false
+  }
+  return switchedOff
+}
 
 async function writeNote($: EngineInterface, focus: string): Promise<string | undefined> {
   const read = await $.session.messages({ last: 400 })
@@ -94,7 +111,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) return next(e)
+    if (e.props.hasSurvey || (await isSwitchedOff($))) return next(e)
     const rest = await next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     return (
