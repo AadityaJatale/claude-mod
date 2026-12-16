@@ -3,7 +3,10 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import {
   addTokens,
+  advanceOnStep,
+  advanceOnTool,
   apply,
+  cells,
   BARS_CEILING,
   DEFAULT_KEEP,
   doneCount,
@@ -14,9 +17,10 @@ import {
   fraction,
   GUIDE,
   INPUT_SCHEMA,
+  mark,
+  pad,
   startPrompt,
   summary,
-  track,
 } from './bars'
 import type { Bar, Change, Helper } from './bars'
 
@@ -34,7 +38,9 @@ const AUTOCLOSE_KEY = 'autoclose'
 const AGENTS_KEY = 'agents'
 const AGENT_TOOLS = new Set(['Agent', 'Task'])
 const PERSON_ORIGINS = new Set(['composer', 'bridge', 'sdk', 'slack-ping'])
-const TRACK_WIDTH = 22
+const DONE = '#22c55e'
+const ACTIVE = '#f59e0b'
+const FAILED = '#ef4444'
 const TICK_MS = 1000
 
 const bars = atom({ plugin: 'progress-bars', key: 'bars' } as const, [] as Bar[])
@@ -153,6 +159,7 @@ export const register: Register = on => {
   })
 
   on('tool.call', async ($, e, next) => {
+    if (e.agentId === undefined && e.tool !== 'mcp__progress-bars__progress') await update($, bars, list => advanceOnTool(list)).catch(() => undefined)
     if (!AGENT_TOOLS.has(String(e.tool)) || e.agentId !== undefined) return next(e)
     const id = String(e.tool_use_id ?? Math.random())
     const label = String((e as { description?: unknown }).description ?? 'helper agent').slice(0, 80)
@@ -166,6 +173,7 @@ export const register: Register = on => {
 
   // Every model request adds its tokens to the prompt bars that are running.
   on('turn.step', async function* ($, e, next) {
+    await update($, bars, list => advanceOnStep(list)).catch(() => undefined)
     const answer = yield* next(e)
     await countTokens($, answer)
     return answer
@@ -206,29 +214,37 @@ export const register: Register = on => {
         {rest}
         {list.map(bar => {
           const frac = fraction(bar)
-          const mark = bar.state === 'done' ? '✓' : bar.state === 'error' ? '✗' : '●'
-          const tone = bar.state === 'done' ? 'green' : bar.state === 'error' ? 'red' : undefined
+          const tone = bar.state === 'done' ? DONE : bar.state === 'error' ? FAILED : ACTIVE
           const end = bar.endedAt ?? now
           const active = bar.steps.find(s => s.status === 'active')
           const pct = frac === null ? '' : `${Math.round(frac * 100)}%`
+          const time = bar.startedAt === undefined ? '' : fmtElapsed(end - bar.startedAt)
           return (
             <Box key={bar.id} flexDirection="column">
-              <Box flexDirection="row" gap={1} alignItems="center">
+              <Box flexDirection="row" gap={2} alignItems="center">
                 <Text color={tone} bold>
-                  {mark}
+                  {mark(bar)}
                 </Text>
-                <Text wrap="truncate-end">{bar.title}</Text>
-                <Text color={tone} dimColor={bar.state === 'running'}>
-                  {track(TRACK_WIDTH, frac, tick)}
-                </Text>
-                <Text dimColor>{pct}</Text>
-                <Text dimColor>{bar.startedAt === undefined ? '' : `⏱ ${fmtElapsed(end - bar.startedAt)}`}</Text>
-                <Text dimColor>{bar.tokens ? `${fmtTokens(bar.tokens)} tok` : ''}</Text>
+                <Box flexGrow={1} flexShrink={1} minWidth={12}>
+                  <Text wrap="truncate-end" bold={bar.state === 'running'}>
+                    {bar.title}
+                  </Text>
+                </Box>
+                <Box flexDirection="row" flexShrink={0}>
+                  {cells(bar).map((c, i) => (
+                    <Text key={`c-${i}`} color={c === 'done' ? DONE : c === 'active' ? ACTIVE : c === 'failed' ? FAILED : undefined} dimColor={c === 'pending'}>
+                      {c === 'pending' ? '▱' : '▰'}
+                    </Text>
+                  ))}
+                </Box>
+                <Text color={tone}>{pad(pct, 4)}</Text>
+                <Text dimColor>{pad(time, 7)}</Text>
+                <Text dimColor>{pad(bar.tokens ? `${fmtTokens(bar.tokens)} tok` : '', 9)}</Text>
                 <Button key={`pb-x-${bar.id}`} plain dimColor label="✕" onPress={() => undefined} />
               </Box>
-              {bar.state === 'running' && (active || bar.steps.length) ? (
+              {bar.state === 'running' && active ? (
                 <Text dimColor wrap="truncate-end">
-                  {`   ↳ ${doneCount(bar)} of ${bar.steps.length}${active ? ` · ${active.title}` : ''}`}
+                  {`   ${doneCount(bar) + 1}/${bar.steps.length} · ${active.title}${bar.taskId ? '' : '…'}`}
                 </Text>
               ) : null}
               {bar.note ? <Text dimColor>{`   ${bar.note}`}</Text> : null}

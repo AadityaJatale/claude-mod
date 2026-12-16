@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { apply } from './bars'
+import { advanceOnStep, advanceOnTool, apply, cells, startPrompt } from './bars'
 import type { Bar } from './bars'
 
 test('a bar is created, moved on and finished', async () => {
@@ -48,7 +48,7 @@ test('a prompt opens a bar at once, follows the steps, and stays after the answe
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface } as never)
     expect(await ui.find({ type: 'Text', text: /fix the login bug/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /1 of 2 · Code/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /2\/2 · Code/ })).toBeDefined()
     await ui.unmount()
   }
 
@@ -57,7 +57,7 @@ test('a prompt opens a bar at once, follows the steps, and stays after the answe
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
   expect(await ui.find({ type: 'Text', text: /fix the login bug/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /100%/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /⏱ 2s/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /2s/ })).toBeDefined()
   await ui.unmount()
 
   const off = await $.command.run({ command: 'progress-bars', args: 'off' } as never)
@@ -65,4 +65,13 @@ test('a prompt opens a bar at once, follows the steps, and stays after the answe
   const gone = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
   expect(await gone.find({ type: 'Text', text: /fix the login bug/ })).toBeUndefined()
   await gone.unmount()
+})
+
+test('a prompt bar moves through sent, thinking, working and replying', async () => {
+  const one = startPrompt([], 'p', 'hello there', 0, 5, false)
+  expect(cells(one[0]!)).toEqual(['done', 'active', 'pending', 'pending'])
+  const tool = advanceOnTool(one)
+  expect(cells(tool[0]!)).toEqual(['done', 'done', 'active', 'pending'])
+  const replying = advanceOnStep(tool)
+  expect(cells(replying[0]!)).toEqual(['done', 'done', 'done', 'active'])
 })

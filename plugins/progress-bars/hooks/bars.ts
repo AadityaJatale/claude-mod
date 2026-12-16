@@ -124,10 +124,52 @@ export const INPUT_SCHEMA = {
   required: ['id'],
 } as const
 
+/** The steps a prompt bar shows until Claude reports its own: sent, thinking, working with tools, replying. */
+export const PHASES = ['Sent', 'Thinking', 'Working', 'Replying'] as const
+
+const isPhaseBar = (b: Bar) => b.kind === 'prompt' && b.state === 'running' && !b.taskId
+
+function moveOn(bars: readonly Bar[], from: string, to: string): Bar[] {
+  return bars.map(b => {
+    if (!isPhaseBar(b)) return b
+    const at = b.steps.find(s => s.title === from)
+    if (at?.status !== 'active') return b
+    return { ...b, steps: b.steps.map(s => (s.title === from ? { ...s, status: 'done' as const } : s.title === to ? { ...s, status: 'active' as const } : s)) }
+  })
+}
+
+/** A tool starts: thinking is over, working begins. */
+export const advanceOnTool = (bars: readonly Bar[]): Bar[] => moveOn(bars, 'Thinking', 'Working')
+
+/** A new model request starts after tools ran: working is over, replying begins. */
+export const advanceOnStep = (bars: readonly Bar[]): Bar[] => moveOn(bars, 'Working', 'Replying')
+
+/** The bar's steps as at most `max` cells, each done, active or pending (a long list is bucketed). */
+export function cells(bar: Bar, max = 10): ('done' | 'active' | 'pending' | 'failed')[] {
+  const list = bar.steps.map(s => s.status)
+  if (list.length <= max) return list
+  const size = list.length / max
+  return Array.from({ length: max }, (_, i) => {
+    const part = list.slice(Math.floor(i * size), Math.floor((i + 1) * size))
+    return part.includes('failed') ? 'failed' : part.every(x => x === 'done') ? 'done' : part.some(x => x === 'active' || x === 'done') ? 'active' : 'pending'
+  })
+}
+
+/** Pads with non-breaking spaces so the columns of every row line up. */
+export const pad = (s: string, n: number): string => s.padStart(n, '\u00A0')
+
+/** The bar's first-glance symbol: a circle filling with progress, a tick, or a cross. */
+export function mark(bar: Bar): string {
+  if (bar.state === 'done') return '✓'
+  if (bar.state === 'error') return '✗'
+  const f = fraction(bar) ?? 0
+  return f >= 0.75 ? '◕' : f >= 0.5 ? '◑' : f > 0 ? '◔' : '○'
+}
+
 /** The bar the mod opens when you send a prompt: it counts time and tokens, and stays after the answer. */
 export function startPrompt(bars: readonly Bar[], id: string, text: string, now: number, keep: number, autoclose: boolean): Bar[] {
   const title = text.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Prompt'
-  const bar: Bar = { id, title, steps: [], state: 'running', kind: 'prompt', startedAt: now }
+  const bar: Bar = { id, title, steps: PHASES.map((t, i) => ({ title: t, status: i === 0 ? ('done' as const) : i === 1 ? ('active' as const) : ('pending' as const) })), state: 'running', kind: 'prompt', startedAt: now }
   const before = autoclose ? bars.filter(b => b.state === 'running') : [...bars]
   return [...before, bar].slice(-Math.max(1, keep))
 }
@@ -150,7 +192,7 @@ export function foldTask(bars: readonly Bar[], c: Change): { bars: Bar[]; bar: B
   const host = [...bars].reverse().find(b => b.kind === 'prompt' && b.state === 'running' && (!b.taskId || b.taskId === c.id))
   if (!host) return null
   const virtual: Bar = { id: c.id, title: host.title, steps: host.steps, state: 'running' }
-  const out = apply(host.steps.length ? [virtual] : [], c)
+  const out = apply(host.taskId ? [virtual] : [], c)
   if ('error' in out) return out
   const merged: Bar = { ...host, steps: out.bar.steps, taskId: c.id, ...(c.note ? { note: c.note } : {}) }
   return { bars: bars.map(b => (b.id === host.id ? merged : b)), bar: { ...out.bar, id: c.id } }
