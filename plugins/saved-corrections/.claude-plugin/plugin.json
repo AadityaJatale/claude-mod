@@ -2,6 +2,6 @@
   "name": "saved-corrections",
   "version": "1.2.0",
   "description": "When you correct Claude, the correction is saved as a short rule and followed in every later chat. /corrections lists, adds and removes them.",
-  "author": { "name": "aadit" },
+  "author": { "name": "Aaditya" },
   "license": "MIT"
 }

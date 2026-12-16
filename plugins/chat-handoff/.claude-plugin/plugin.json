@@ -2,6 +2,6 @@
   "name": "chat-handoff",
   "version": "1.4.0",
   "description": "/chat-handoff-refresh writes a handoff note of a long chat (goal, done so far, next steps, files) and puts it in the prompt box of the next new session.",
-  "author": { "name": "aadit" },
+  "author": { "name": "Aaditya" },
   "license": "MIT"
 }

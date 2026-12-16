@@ -2,6 +2,6 @@
   "name": "prompt-shaper",
   "version": "1.2.0",
   "description": "For prompts of 150 words or more: asks what is missing, then writes a clear brief and sends it (auto) or puts it in the prompt box (ask). /prompt-shaper auto, ask, off or undo.",
-  "author": { "name": "aadit" },
+  "author": { "name": "Aaditya" },
   "license": "MIT"
 }

@@ -45,9 +45,9 @@ export const register: Register = on => {
     }
   })
 
-  for (const component of ['UserMessage', 'AssistantMessage', 'ToolResult', 'ToolUse', 'Thinking'] as const) {
-    on('ui.render', { component } as never, ($, e: { props: object }, next: (e: never) => unknown) =>
-      isOn ? next({ ...e, props: maskDeep(e.props) } as never) : next(e as never),
-    )
-  }
+  // one plain hook per drawing: each masks the props it is asked to draw while the mask is on
+  on('ui.render', { component: 'UserMessage' }, async ($, e, next) => next(isOn ? { ...e, props: { ...e.props, text: maskText(e.props.text) } } : e))
+  on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => next(isOn ? { ...e, props: { ...e.props, text: maskText(e.props.text) } } : e))
+  on('ui.render', { component: 'ToolResult' }, async ($, e, next) => next(isOn ? ({ ...e, props: maskDeep(e.props) } as typeof e) : e))
+  on('ui.render', { component: 'ToolUse' }, async ($, e, next) => next(isOn ? ({ ...e, props: maskDeep(e.props) } as typeof e) : e))
 }

@@ -17,4 +17,4 @@ Switch it On or Off in the Mod Panel (⚙ → Prompt Shaper → Configure), or w
 /plugin install prompt-shaper@aadit-mods
 ```
 
-MIT licence, by aadit.
+MIT licence, by Aaditya.

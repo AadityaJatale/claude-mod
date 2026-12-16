@@ -4,7 +4,7 @@
   "description": "An IDE-style file tree for Claude Code that shows what Claude is doing and where in files",
   "types": "./types/index.d.ts",
   "author": {
-    "name": "aadit"
+    "name": "Aaditya"
   },
   "keywords": [
     "file-tree",
