@@ -1,29 +1,20 @@
-# Prompt Shaper (`prompt-shaper`)
+# Prompt Shaper
 
-Turns a long, rambling prompt into a clear brief before Claude reads it. When you send a prompt of 120 words or more,
-a small, fast model rewrites it under the headings Goal, Context, Requirements, Constraints and Done when. It keeps
-every fact, path, number and question you wrote, and adds nothing. Code, commands and quoted text stay as written.
+When you send a prompt of **150 words or more**, Prompt Shaper looks at it first:
 
-Short prompts, slash commands and prompts that are mostly code or a pasted log are sent as typed. If the small model
-fails or gives back something unusable, your prompt is sent as typed.
+1. A small model lists any details that are missing, and you answer each with a tap (or Skip).
+2. It writes a clear brief (goal, context, requirements, constraints, done when) from your prompt and your answers.
+3. **Auto** sends the brief. **Ask** puts the brief in the prompt box so you can change it and send it yourself. **Off** does nothing.
 
-## Commands
+The mode picker (Auto · Ask · Off) sits in the footer beside the folder and branch. Prompts under 150 words, slash commands and mostly-code prompts go through untouched, and any failure sends your prompt as typed.
 
-| Command | What it does |
-| --- | --- |
-| `/prompt-shaper` | Shows the mode and the word limit. |
-| `/prompt-shaper auto` | Shapes every long prompt (the default). |
-| `/prompt-shaper ask` | Asks each time whether to shape a long prompt. |
-| `/prompt-shaper off` | Leaves prompts alone. |
-| `/prompt-shaper undo` | Puts your last shaped prompt, as you typed it, back in the prompt box. |
-| `/prompt-shaper words <n>` | Sets the word limit (20 or more). |
+`/prompt-shaper auto|ask|off` sets the mode, and `/prompt-shaper undo` puts your last original back in the box.
 
-The mode and limit are kept for new chats.
+## Install
 
-## Files
+```
+/plugin marketplace add AadityaJatale/claude-mod
+/plugin install prompt-shaper@aadit-mods
+```
 
-- `hooks/shape.ts`: the pure rules (word count, when to shape, the instruction, how the answer is checked).
-- `hooks/register.tsx`: the command and the prompt hook.
-- `hooks/prompt-shaper.test.ts`: tests (`claude plugin test .`).
-
-MIT licence, see `LICENSE`.
+MIT licence, by aadit.

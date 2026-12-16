@@ -11,7 +11,7 @@ export type Sheet = { name: string; short: string; groups: Group[]; fields?: Fie
 export const INFO: Record<string, ModInfo> = {
   'token-guard': { title: 'Token Guard', what: 'Blocks wasteful reads, trims long output, caps searches', tip: '/token-guard-spend, /token-guard, /token-guard-overhead' },
   effortless: { title: 'Model & Effort', what: 'Picks model and effort for the main chat and subagents', tip: '/model-effort main|helpers cheap|balanced|smart' },
-  'prompt-shaper': { title: 'Prompt Shaper', what: 'Turns a long typed prompt into a clear brief before it is sent', tip: '/prompt-shaper auto|ask|off|undo|words <n>' },
+  'prompt-shaper': { title: 'Prompt Shaper', what: 'For prompts of 150 words or more: asks what is missing, then makes a clear brief', tip: '/prompt-shaper auto|ask|off|undo' },
   'progress-bars': { title: 'Progress Bars', what: 'A bar above the prompt for each prompt, with time and tokens, kept after the answer', tip: '/progress-bars on|off|clear|max <n>' },
   'theme-studio': { title: 'Theme Studio', what: 'Changes the look: backdrop, colours and spinner', tip: '/theme-studio <theme> | off' },
   'saved-corrections': { title: 'Saved Corrections', what: 'Keeps your corrections as lasting rules', tip: '/corrections' },
@@ -38,15 +38,6 @@ export const SHEETS: readonly Sheet[] = [
       { label: 'Protect a path', placeholder: 'path, e.g. src/config', command: 'token-guard', prefix: 'protect' },
       { label: 'Remove an entry', placeholder: 'kind then entry, e.g. block *.csv', command: 'token-guard', prefix: 'remove' },
     ],
-  },
-  {
-    name: 'prompt-shaper',
-    short: 'Shaper',
-    groups: [
-      { name: 'Mode', actions: ['Auto', 'Ask', 'Off'].map(l => ({ label: l, command: 'prompt-shaper', args: l.toLowerCase() })) },
-      { name: 'Last prompt', actions: [{ label: 'Undo the shaping', command: 'prompt-shaper', args: 'undo' }] },
-    ],
-    fields: [{ label: 'Shape prompts of at least', placeholder: 'words, 20 or more, e.g. 100', command: 'prompt-shaper', prefix: 'words' }],
   },
   {
     name: 'progress-bars',
