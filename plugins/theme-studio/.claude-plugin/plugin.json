@@ -1,7 +1,7 @@
 {
   "name": "theme-studio",
-  "version": "0.2.0",
-  "description": "/theme-studio changes the whole look of the desktop app: an animated backdrop, colours, message boxes and an optional sound set. Themes: 7Span, Crimson Forge, Code Rain, Neon Night, Deep Space, Paper Light. The pick stays for new chats; /theme-studio off goes back",
+  "version": "0.3.0",
+  "description": "/theme-studio changes the whole look of the desktop app: an animated backdrop, colours, message boxes and an optional sound set. Themes: Crimson Forge, Code Rain, Neon Night, Deep Space, Paper Light. The pick stays for new chats; /theme-studio off goes back",
   "author": {
     "name": "Aaditya"
   },

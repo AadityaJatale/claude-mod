@@ -65,7 +65,6 @@ export const SHEETS: readonly Sheet[] = [
       {
         name: 'Theme',
         actions: [
-          ['7Span', '7span'],
           ['Crimson Forge', 'crimson-forge'],
           ['Code Rain', 'code-rain'],
           ['Neon Night', 'neon-night'],

@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 import {
   codeRainSpinnerSvg, codeRainSvg, deepSpaceSpinnerSvg, deepSpaceSvg, crimsonForgeSpinnerSvg, crimsonForgeSvg, neonNightSpinnerSvg, neonNightSvg,
-  paperLightSpinnerSvg, paperLightSvg, sevenSpanSpinnerSvg, sevenSpanSvg,
+  paperLightSpinnerSvg, paperLightSvg,
 } from './scenes'
 
 // Theme Studio: one command, /theme-studio <name>, dresses the whole desktop app: an animated backdrop behind the
@@ -42,22 +42,6 @@ type Theme = {
 const bell = (notes: string[], gain = 0.25, step = 0.08) => ({ layers: [{ wave: 'bell', notes, step, gain }] })
 
 const THEMES: readonly Theme[] = [
-  {
-    id: '7span',
-    title: '7Span',
-    blurb: 'Near-black with the 7Span brand reds, the logo mark in the corners and a four-red brand bar',
-    mode: 'dark',
-    scene: sevenSpanSvg,
-    tint: '#0d0d0f',
-    spinner: { svg: sevenSpanSpinnerSvg, color: '#f71a27', end: ' ▲', words: ['Spanning', 'Bridging', 'Connecting', 'Building', 'Shipping', 'Crafting', 'Delivering'] },
-    radius: 8,
-    pal: {
-      s0: '#0d0d0f', s1: '#141416', s2: '#1c1c1f', s3: '#252528',
-      text: '#f5f5f6', text2: '#c9c9ce', muted: '#8d8d95',
-      border: '#2f2f34', accent: '#f71a27', accentText: '#ff4d58', accentBg: '#3a0a0e', onAccent: '#ffffff',
-      userBg: '#2a0d10', userText: '#ffffff',
-    },
-  },
   {
     id: 'crimson-forge',
     title: 'Crimson Forge',
