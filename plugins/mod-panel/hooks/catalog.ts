@@ -97,3 +97,6 @@ export const EMPTY_HOOKS = '{ "modules": [], "hooks": {} }\n'
 
 /** Mods that start switched off the first time they are seen. Everything else starts on. */
 export const OFF_BY_DEFAULT: readonly string[] = ['privacy-mask', 'chat-handoff']
+
+/** Mods that watch <config>/mods/switches.json themselves and show or hide at once: Mod Panel keeps them loaded. */
+export const SELF_SWITCHED: readonly string[] = ['chat-handoff']

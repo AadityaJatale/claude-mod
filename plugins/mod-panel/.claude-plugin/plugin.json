@@ -1,6 +1,6 @@
 {
   "name": "mod-panel",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "/mods lists the mods that load in Claude Code and switches any of them off or on, without uninstalling it.",
   "author": { "name": "Aaditya" },
   "license": "MIT"

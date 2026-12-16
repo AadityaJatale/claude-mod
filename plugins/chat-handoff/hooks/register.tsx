@@ -14,32 +14,33 @@ const PRESS_DELAY_MS = 200
 const SELF = 'chat-handoff'
 let working = false
 let switchedOff = false
-let checkedAt = 0
+let poll: { cancel: () => void } | undefined
 
-// Mod Panel switches a mod off by emptying its hooks.json and marking it in <config>/mods/switches.json; an open chat
-// keeps the hooks it loaded, so the bar reads both itself and hides as soon as either says off.
-async function isSwitchedOff($: EngineInterface): Promise<boolean> {
-  const now = Date.now()
-  if (now - checkedAt < 1000) return switchedOff
-  checkedAt = now
-  let off = false
+// Mod Panel's On/Off switch for this mod is { "chat-handoff": false } in <config>/mods/switches.json. The mod stays
+// loaded and reads that file twice a second, so the bar hides or shows as soon as the switch moves.
+const SWITCH_POLL_MS = 500
+
+async function readSwitchedOff($: EngineInterface): Promise<boolean> {
   try {
     const text = String(await $.fs.read(`${$.plugin.root}/hooks/hooks.json`))
-    off = !text.includes('register')
+    if (!text.includes('register')) return true
   } catch {
-    off = false
+    // no hooks.json to read: go by the switches file
   }
-  if (!off) {
-    try {
-      const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME')) || ''
-      const all = JSON.parse(String(await $.fs.read(`${home}/.claude/mods/switches.json`))) as Record<string, unknown>
-      off = all[SELF] === false
-    } catch {
-      // no switches file: on
-    }
+  try {
+    const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME')) || ''
+    const all = JSON.parse(String(await $.fs.read(`${home}/.claude/mods/switches.json`))) as Record<string, unknown>
+    return all[SELF] === false
+  } catch {
+    return false
   }
+}
+
+async function refreshSwitch($: EngineInterface): Promise<void> {
+  const off = await readSwitchedOff($)
+  if (off === switchedOff) return
   switchedOff = off
-  return switchedOff
+  $.ui.invalidate('ui.render')
 }
 
 async function writeNote($: EngineInterface, focus: string): Promise<string | undefined> {
@@ -52,6 +53,7 @@ async function writeNote($: EngineInterface, focus: string): Promise<string | un
 }
 
 async function handOff($: EngineInterface, args: string): Promise<string> {
+  if (switchedOff) return 'Chat Handoff is off. Switch it on in Mod Panel (/mods on chat-handoff).'
   if (/^paste\b/i.test(args.trim())) {
     const last = await $.store.get(LAST_KEY)
     if (typeof last !== 'string' || !last) return 'No handoff note yet. Run /chat-handoff-refresh first.'
@@ -83,6 +85,9 @@ export const register: Register = on => {
       argumentHint: '[preview | paste] [focus]',
     })
     for (const key of OLD_KEYS) await $.store.delete(key)
+    switchedOff = await readSwitchedOff($)
+    poll?.cancel()
+    poll = $.clock.every(SWITCH_POLL_MS, () => void refreshSwitch($).catch(() => undefined))
     return next(e)
   })
 
@@ -90,7 +95,7 @@ export const register: Register = on => {
 
   // A bar above the prompt: one press writes the handoff prompt into this chat's box.
   on('ui.press', { plugin: SELF, element: 'ch-new' }, async ($, e) => {
-    if (!working) {
+    if (!working && !switchedOff) {
       working = true
       $.ui.invalidate('ui.render')
       $.clock.after(PRESS_DELAY_MS, () => {
@@ -109,7 +114,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey || (await isSwitchedOff($))) return next(e)
+    if (e.props.hasSurvey || switchedOff) return next(e)
     const rest = await next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     return (

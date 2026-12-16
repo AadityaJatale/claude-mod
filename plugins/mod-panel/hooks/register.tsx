@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { EMPTY_HOOKS, INFO, OFF_BY_DEFAULT, order, sheetOf, SHEETS, titleOf } from './catalog'
+import { EMPTY_HOOKS, INFO, OFF_BY_DEFAULT, order, SELF_SWITCHED, sheetOf, SHEETS, titleOf } from './catalog'
 import type { Sheet } from './catalog'
 import { listing, RELOAD_ICON, remember, resolveName, SELF, SWITCHBOARD, switchOff, switchOn } from './panel'
 import type { Seen } from './panel'
@@ -83,8 +83,9 @@ async function syncInstalled($: EngineInterface): Promise<void> {
   }
   await $.store.set('defaulted', done)
   // an update installs a fresh folder with a full hooks.json: switch the mods that are off off again there
+  // (a mod that switches itself stays loaded, so its hooks.json is kept whole)
   for (const n of await offList($)) {
-    await swapHooks($, n, true).catch(() => false)
+    await swapHooks($, n, !SELF_SWITCHED.includes(n)).catch(() => false)
     await writeSwitchFile($, n, true).catch(() => undefined)
   }
 }
@@ -131,6 +132,12 @@ async function swapHooks($: EngineInterface, name: string, off: boolean): Promis
 async function setSwitch($: EngineInterface, name: string, wantOff: boolean): Promise<string> {
   const off = await offList($)
   await $.store.set(OFF_KEY, wantOff ? switchOff(off, name) : switchOn(off, name))
+  if (SELF_SWITCHED.includes(name)) {
+    // it watches the switches file and shows or hides itself at once; its hooks stay loaded
+    await swapHooks($, name, false).catch(() => false)
+    await writeSwitchFile($, name, wantOff).catch(() => undefined)
+    return `${titleOf(name)} is ${wantOff ? 'off' : 'on'}.`
+  }
   const swapped = await swapHooks($, name, wantOff).catch(() => false)
   await writeSwitchFile($, name, wantOff).catch(() => undefined)
   const when = swapped ? 'after your next message' : 'after a reload (↻)'
@@ -177,7 +184,7 @@ async function runCommand($: EngineInterface, args: string): Promise<string> {
   if (verb === 'off' && off.includes(name)) return `${name} is already off.`
   if (verb === 'on' && !off.includes(name)) return `${name} is already on.`
   const said = await setSwitch($, name, verb === 'off')
-  return `${said} ${reloadLater($)}`
+  return SELF_SWITCHED.includes(name) ? said : `${said} ${reloadLater($)}`
 }
 
 // A pane's drawing parts, as $.ui.resolve hands them over.
@@ -306,7 +313,7 @@ export const register: Register = on => {
   on('plugin.register', async ($, e, next) => {
     const mod: Seen = { name: e.name, source: e.provenance, tier: e.tier, ...(e.version ? { version: e.version } : {}) }
     await $.store.set(SEEN_KEY, remember(await seenList($), mod))
-    if (e.name !== SELF && (await offList($)).includes(e.name)) {
+    if (e.name !== SELF && !SELF_SWITCHED.includes(e.name) && (await offList($)).includes(e.name)) {
       return { refuse: `switched off in Mod Panel; /mods on ${e.name} turns it back on` }
     }
     return next(e)

@@ -68,3 +68,33 @@ test('the command puts the handoff prompt in this chat\'s box and keeps nothing 
   await clock.advance(60_000)
   expect(filled.length).toBe(1)
 })
+
+test('the bar hides and shows within half a second of the Mod Panel switch', async ($, on) => {
+  mock.store(on)
+  const clock = mock.clock(on)
+  on('command.register', () => ({ value: { command: 'chat-handoff-refresh' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('env.get', () => ({ value: 'C:/home' }))
+  let switches = '{ "chat-handoff": false }'
+  on('fs.read', (_, e) => {
+    const path = String((e as { path: string }).path)
+    if (path.endsWith('switches.json')) return { value: switches }
+    return { value: '{ "modules": ["./register.tsx"] }' }
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+
+  const hidden = await $.ui.mount({ plugin: 'chat-handoff', component: 'AbovePrompt', props: {}, surface: 'terminal' } as never)
+  expect(await hidden.find({ type: 'Button' })).toBeUndefined()
+  await hidden.unmount()
+
+  switches = '{}'
+  await clock.advance(600)
+  const shown = await $.ui.mount({ plugin: 'chat-handoff', component: 'AbovePrompt', props: {}, surface: 'terminal' } as never)
+  expect((await shown.find({ type: 'Button' }))?.props.label).toContain('Handoff prompt')
+  await shown.unmount()
+
+  switches = '{ "chat-handoff": false }'
+  await clock.advance(600)
+  const off = await $.command.run({ command: 'chat-handoff-refresh', args: '' } as never)
+  expect(off.text).toContain('Chat Handoff is off')
+})
