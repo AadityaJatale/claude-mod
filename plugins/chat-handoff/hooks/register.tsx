@@ -20,16 +20,15 @@ let poll: { cancel: () => void } | undefined
 // loaded and reads that file twice a second, so the bar hides or shows as soon as the switch moves.
 const SWITCH_POLL_MS = 500
 
+let switchesPath = ''
+
 async function readSwitchedOff($: EngineInterface): Promise<boolean> {
-  try {
-    const text = String(await $.fs.read(`${$.plugin.root}/hooks/hooks.json`))
-    if (!text.includes('register')) return true
-  } catch {
-    // no hooks.json to read: go by the switches file
+  if (!switchesPath) {
+    const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME')) || ''
+    switchesPath = `${home}/.claude/mods/switches.json`
   }
   try {
-    const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME')) || ''
-    const all = JSON.parse(String(await $.fs.read(`${home}/.claude/mods/switches.json`))) as Record<string, unknown>
+    const all = JSON.parse(String(await $.fs.read(switchesPath))) as Record<string, unknown>
     return all[SELF] === false
   } catch {
     return false

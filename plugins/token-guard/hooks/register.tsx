@@ -143,7 +143,11 @@ async function buildUsageView($: any) {
   const ledger = await loadLedger($)
   let agents: any[] = []
   try {
-    agents = await within($, $.agent.list(), 1500, [])
+    if (agentsSeen && now - agentsSeen.at < 3000) agents = agentsSeen.list
+    else {
+      agents = await within($, $.agent.list(), 1500, [])
+      agentsSeen = { at: now, list: agents }
+    }
   } catch {}
   let usage: any = {}
   try {
@@ -322,6 +326,8 @@ async function pathHook($: any, e: any, next: any) {
 
 // ---- the /token-guard-spend card (chat row and pane share it) ----
 const spendViews = new Map<string, UsageView>()
+// the pane redraws after every tool call: the agent list (up to 1.5 s to answer) is reused for 3 s
+let agentsSeen: { at: number; list: any[] } | null = null
 // The row's text comes back with the plugin's name put in front ("token-guard: ")
 // and may be respaced as markdown, so compare with all whitespace removed.
 const squash = (t: string) => t.replace(/\s+/g, '')

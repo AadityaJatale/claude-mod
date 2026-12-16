@@ -61,6 +61,13 @@ const flag = async ($: EngineInterface, key: string, fallback: boolean): Promise
   return typeof v === 'boolean' ? v : fallback
 }
 
+// the bar draws on every tick: it reads the agents switch from here, kept in step with the store
+let showAgents: boolean | undefined
+async function agentsShown($: EngineInterface): Promise<boolean> {
+  if (showAgents === undefined) showAgents = await flag($, AGENTS_KEY, true)
+  return showAgents
+}
+
 async function runTool($: EngineInterface, input: Change): Promise<string> {
   if (await isOff($)) return 'Progress bars are off; carry on without them.'
   const now = await read($, bars)
@@ -91,6 +98,7 @@ async function runCommand($: EngineInterface, args: string): Promise<string> {
     const key = word === 'agents' ? AGENTS_KEY : AUTOCLOSE_KEY
     const now = value === 'on' ? true : value === 'off' ? false : !(await flag($, key, word === 'agents'))
     await $.store.set(key, now)
+    if (key === AGENTS_KEY) showAgents = now
     return word === 'agents'
       ? `Helper agent rows are ${now ? 'shown' : 'hidden'}.`
       : `Finished bars ${now ? 'leave when you send the next prompt' : 'stay until you close them'}.`
@@ -213,7 +221,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const list = await read($, bars)
-    const running = (await flag($, AGENTS_KEY, true)) ? await read($, helpers) : []
+    const running = (await agentsShown($)) ? await read($, helpers) : []
     if (e.props.hasSurvey || (!list.length && !running.length)) return next(e)
     const rest = await next(e)
     const { Box, Button, Text } = $.ui.resolve(e)

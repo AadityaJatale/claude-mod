@@ -69,14 +69,17 @@ export function refsIn($: EngineInterface, text: string, root: string, cwd: stri
   const known = refCache.get(key)
   if (known) return known
   const found = (async () => {
-    const out: FileRef[] = []
+    const wanted: FileRef[] = []
     for (const r of fileRefs(text)) {
       const path = resolve(cwd, r.path, machine.home)
-      if (!inside(root, path) || path === root || out.some(o => o.path === path && o.line === r.line && o.end === r.end)) continue
-      const kind = await $.fs.stat(path).then(st => st.kind, () => '')
-      if (kind === 'file') out.push({ ...r, path })
+      if (!inside(root, path) || path === root || wanted.some(o => o.path === path && o.line === r.line && o.end === r.end)) continue
+      wanted.push({ ...r, path })
     }
-    return out
+    // one stat per distinct path, all at once
+    const paths = [...new Set(wanted.map(r => r.path))]
+    const kinds = await Promise.all(paths.map(p => $.fs.stat(p).then(st => st.kind, () => '')))
+    const isFile = new Set(paths.filter((_, i) => kinds[i] === 'file'))
+    return wanted.filter(r => isFile.has(r.path))
   })()
   refCache.set(key, found)
   if (refCache.size > 200) refCache.delete(refCache.keys().next().value ?? key)

@@ -1,6 +1,6 @@
 {
   "name": "token-guard",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Cuts wasted tokens: read guards, duplicate-read stops, output trimming, danger confirmations, a web search budget, /token-guard-spend and /token-guard-overhead reports, opt-in targeted tests and subagent types. Local only, fails open.",
   "author": {
     "name": "Aaditya"

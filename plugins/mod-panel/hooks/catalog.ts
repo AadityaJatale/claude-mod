@@ -16,8 +16,8 @@ export const INFO: Record<string, ModInfo> = {
   'theme-studio': { title: 'Theme Studio', what: 'Changes the look: backdrop, colours and spinner', tip: '/theme-studio <theme> | off' },
   'saved-corrections': { title: 'Saved Corrections', what: 'Offers to keep your corrections as lasting rules (a bar above the prompt)', tip: '/corrections' },
   filetree: { title: 'File Tree', what: 'File tree pane with git status and Claude activity', tip: '/file-tree' },
-  'chat-handoff': { title: 'Chat Handoff', what: 'Moves a long chat to a fresh one with a summary', tip: '/chat-handoff-refresh' },
-  'privacy-mask': { title: 'Privacy Mask', what: 'Hides emails, phone numbers and keys on screen', tip: '/privacy-mask' },
+  'chat-handoff': { title: 'Chat Handoff', what: 'Puts a full handoff prompt of this chat in the prompt box; the bar shows or hides at once with its switch', tip: '/chat-handoff-refresh' },
+  'privacy-mask': { title: 'Privacy Mask', what: 'Hides emails, phone numbers and money amounts on screen', tip: '/privacy-mask' },
 }
 
 const levels = (which: 'main' | 'helpers'): Action[] =>
