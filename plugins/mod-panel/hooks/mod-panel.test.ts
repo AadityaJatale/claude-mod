@@ -32,13 +32,13 @@ test('/mods off and on store the switch and ask for a reload', async ($, on) => 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   const off = await $.command.run({ command: 'mods', args: 'off theme' } as never)
-  expect(off.text).toBe('theme-studio switched off. Reloading mods to apply it.')
+  expect(off.text).toBe('Theme Studio is off. It takes effect after a reload (↻). Reloading mods to apply it.')
   await clock.advance(500)
   expect((await $.command.run({ command: 'mods', args: '' } as never)).text).toContain('OFF               theme-studio')
   expect((await $.command.run({ command: 'mods', args: 'off mod-panel' } as never)).text).toContain('cannot switch itself off')
 
   const back = await $.command.run({ command: 'mods', args: 'on theme-studio' } as never)
-  expect(back.text).toContain('theme-studio switched on.')
+  expect(back.text).toContain('Theme Studio is on.')
   await clock.advance(500)
   expect(reloads.length).toBe(2)
 })

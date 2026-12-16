@@ -29,6 +29,8 @@ off still runs, disable it with `/plugin` instead.
 
 MIT licence, see `LICENSE`.
 
-## Footer buttons
+## Footer buttons and the Switchboard
 
-Two buttons sit beside the folder and branch at the bottom of the chat: ↻ reloads the mods, and ⚙ opens the Switchboard pane, which lists every mod with an on/off switch. Every mod is on by default. Switch changes apply after a reload.
+Two buttons sit beside the folder and branch at the bottom of the chat: ↻ reloads the mods, and ⚙ opens the **Mod Switchboard** pane.
+
+The Switchboard lists every installed mod with its commands and an On/Off switch. Mods with settings (Token Guard, Prompt Shaper, Progress Bars, Model & Effort, Theme Studio) come first, each with a **Configure** page whose buttons run that mod's own commands. Switching a mod off empties its `hooks/hooks.json` (the original is kept as `hooks.json.on`), so it goes quiet from your next message, with no reload needed; On puts it back. Every mod is on until you switch it off.
