@@ -72,16 +72,21 @@ async function swap($: EngineInterface, note: string): Promise<void> {
   } catch {
     // this host cannot swap the chat from a mod: the note waits for /clear
   }
-  $.ui.toast('Chat Handoff: run /clear. The fresh chat opens with the handoff note in the prompt box. If the box is empty, run /chat-handoff-refresh paste.', {
-    timeoutMs: 15_000,
-  })
+  // this host cannot load the note into a chat: clear for the person, and the note fills the box after the clear
+  try {
+    await $.command.run({ command: 'clear', args: '' })
+  } catch {
+    $.ui.toast('Chat Handoff: run /clear. The fresh chat opens with the handoff note in the prompt box. If the box is empty, run /chat-handoff-refresh paste.', {
+      timeoutMs: 15_000,
+    })
+  }
 }
 
 async function fillPending($: EngineInterface): Promise<void> {
   const note = await $.store.get(PENDING_KEY)
   if (typeof note !== 'string' || !note) return
-  await $.store.delete(PENDING_KEY)
-  await $.prompt.fill({ text: note })
+  const r = await $.prompt.fill({ text: note })
+  if (r.isFilled) await $.store.delete(PENDING_KEY)
 }
 
 export const register: Register = on => {
@@ -135,6 +140,12 @@ export const register: Register = on => {
       </Box>
     )
   })
+
+  // After /clear no session.start fires: the same process goes on, so the box is filled when the old chat ends.
+  on('session.end', async ($, e, next) => {
+    if (e.reason === 'clear') for (const ms of [300, 1000, 2500, 5000]) $.clock.after(ms, () => void fillPending($).catch(() => undefined))
+    return next(e)
+  }).catch(($, e, next) => next(e))
 
   on('session.load', async ($, e, next) => {
     const result = await next(e)
