@@ -11,8 +11,8 @@ export type Sheet = { name: string; short: string; groups: Group[]; fields?: Fie
 export const INFO: Record<string, ModInfo> = {
   'token-guard': { title: 'Token Guard', what: 'Blocks wasteful reads, trims long output, caps searches', tip: '/token-guard-spend, /token-guard, /token-guard-overhead' },
   effortless: { title: 'Model & Effort', what: 'Picks model and effort for the main chat and subagents', tip: '/model-effort main|helpers cheap|balanced|smart' },
-  'prompt-shaper': { title: 'Prompt Shaper', what: 'Turns a long typed prompt into a clear brief before it is sent', tip: '/prompt-shaper auto|ask|off|undo' },
-  'progress-bars': { title: 'Progress Bars', what: 'Progress bars above the prompt while a task runs', tip: '/progress-bars' },
+  'prompt-shaper': { title: 'Prompt Shaper', what: 'Turns a long typed prompt into a clear brief before it is sent', tip: '/prompt-shaper auto|ask|off|undo|words <n>' },
+  'progress-bars': { title: 'Progress Bars', what: 'A bar above the prompt for each prompt, with time and tokens, kept after the answer', tip: '/progress-bars on|off|clear|max <n>' },
   'theme-studio': { title: 'Theme Studio', what: 'Changes the look: backdrop, colours and spinner', tip: '/theme-studio <theme> | off' },
   'saved-corrections': { title: 'Saved Corrections', what: 'Keeps your corrections as lasting rules', tip: '/corrections' },
   filetree: { title: 'File Tree', what: 'File tree pane with git status and Claude activity', tip: '/file-tree' },
@@ -34,13 +34,29 @@ export const SHEETS: readonly Sheet[] = [
     ],
     fields: [
       { label: 'Block a file', placeholder: 'path, *.ext or name, e.g. *.csv', command: 'token-guard', prefix: 'block' },
+      { label: 'Block a command', placeholder: 'a risky command, e.g. rm -rf', command: 'token-guard', prefix: 'danger' },
       { label: 'Protect a path', placeholder: 'path, e.g. src/config', command: 'token-guard', prefix: 'protect' },
+      { label: 'Remove an entry', placeholder: 'kind then entry, e.g. block *.csv', command: 'token-guard', prefix: 'remove' },
     ],
   },
   {
     name: 'prompt-shaper',
     short: 'Shaper',
-    groups: [{ name: 'Mode', actions: ['Auto', 'Ask'].map(l => ({ label: l, command: 'prompt-shaper', args: l.toLowerCase() })) }],
+    groups: [
+      { name: 'Mode', actions: ['Auto', 'Ask', 'Off'].map(l => ({ label: l, command: 'prompt-shaper', args: l.toLowerCase() })) },
+      { name: 'Last prompt', actions: [{ label: 'Undo the shaping', command: 'prompt-shaper', args: 'undo' }] },
+    ],
+    fields: [{ label: 'Shape prompts of at least', placeholder: 'words, 20 or more, e.g. 100', command: 'prompt-shaper', prefix: 'words' }],
+  },
+  {
+    name: 'progress-bars',
+    short: 'Progress',
+    groups: [
+      { name: 'Bars', actions: [{ label: 'Show', command: 'progress-bars', args: 'on' }, { label: 'Hide', command: 'progress-bars', args: 'off' }, { label: 'Clear all', command: 'progress-bars', args: 'clear' }] },
+      { name: 'Helper agent rows', actions: [{ label: 'Fold or show', command: 'progress-bars', args: 'agents' }] },
+      { name: 'Finished bars', actions: [{ label: 'Close on next prompt or keep', command: 'progress-bars', args: 'autoclose' }] },
+    ],
+    fields: [{ label: 'How many bars stay', placeholder: '1 to 8, e.g. 5', command: 'progress-bars', prefix: 'max' }],
   },
   {
     name: 'effortless',
@@ -58,6 +74,7 @@ export const SHEETS: readonly Sheet[] = [
       {
         name: 'Theme',
         actions: [
+          ['7Span', '7span'],
           ['Crimson Forge', 'crimson-forge'],
           ['Code Rain', 'code-rain'],
           ['Neon Night', 'neon-night'],
@@ -65,6 +82,7 @@ export const SHEETS: readonly Sheet[] = [
           ['Paper Light', 'paper-light'],
         ].map(([label, id]) => ({ label: label!, command: 'theme-studio', args: id! })),
       },
+      { name: 'Back to normal', actions: [{ label: 'Off', command: 'theme-studio', args: 'off' }] },
     ],
   },
 ]

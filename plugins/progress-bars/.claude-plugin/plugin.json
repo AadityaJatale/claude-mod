@@ -1,7 +1,7 @@
 {
   "name": "progress-bars",
-  "version": "1.0.0",
-  "description": "Live progress bars above the prompt for Claude's multi-step work, with a line for each helper agent running. /progress-bars on, off or clear.",
+  "version": "1.1.0",
+  "description": "A bar above the prompt for every prompt you send, opened at once and kept after the answer with its time and token count; follows Claude's multi-step work and shows helper agents. /progress-bars on, off, clear, max, autoclose, agents.",
   "author": {
     "name": "aadit"
   },

@@ -7,6 +7,11 @@ export type ProgressBarsBar = {
   steps: ProgressBarsStep[]
   state: 'running' | 'done' | 'error'
   note?: string
+  kind?: 'prompt'
+  startedAt?: number
+  endedAt?: number
+  tokens?: number
+  taskId?: string
 }
 export type ProgressBarsHelper = { id: string; label: string }
 

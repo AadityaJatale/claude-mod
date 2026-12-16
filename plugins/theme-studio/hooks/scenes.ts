@@ -208,3 +208,49 @@ export function paperLightSpinnerSvg(): string {
     '.d{animation:d 1.2s ease-in-out infinite}@keyframes d{0%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-14px);opacity:1}}',
     `${dot(10, '#b5552b', 0)}${dot(24, '#51473d', -0.2)}${dot(38, '#9cc3b2', -0.4)}`)
 }
+
+/** 7Span: a near-black ground in the company's brand reds. The logo mark (seven triangles) sits large in the upper right
+ *  and small in the lower left, each triangle fading in turn; a thin four-red brand bar runs along the top. */
+export function sevenSpanSvg(): string {
+  // the seven triangles of the mark, with the brand's four reds, in the mark's own coordinates
+  const tri: [string, string][] = [
+    ['171.55,166.66 94.57,166.66 133.06,100', '#c60008'],
+    ['133.06,100 210.04,100 171.55,166.66', '#e40922'],
+    ['248.53,166.66 171.55,166.66 210.04,100', '#f71a27'],
+    ['210.04,100 287.02,100 248.53,166.66', '#d6001a'],
+    ['210.04,233.34 133.06,233.34 171.55,166.66', '#d6001a'],
+    ['171.55,166.66 248.53,166.66 210.04,233.34', '#c60008'],
+    ['133.06,233.34 210.04,233.34 171.55,300', '#f71a27'],
+  ]
+  const mark = (opacity: number) => `<g fill-opacity="${opacity}">${tri.map(([pts, c], i) =>
+    `<polygon class="tri" style="animation-delay:${-i * 1.1}s" points="${pts}" fill="${c}"/>`).join('')}</g>`
+  const bar = ['#c60008', '#d6001a', '#e40922', '#f71a27'].map((c, i) => `<rect x="${i * 25}" y="0" width="25" height="100" fill="${c}"/>`).join('')
+  return fluid(
+    `.tri{animation:tri 9s ease-in-out infinite}@keyframes tri{0%,100%{opacity:.55}50%{opacity:1}}
+     .drift{animation:drift 40s ease-in-out infinite alternate}@keyframes drift{to{transform:translate(-14px,10px)}}`,
+    `${glow('red', '#f71a27', 0.22)}${glow('grey', '#8a8f98', 0.07)}${CALM}`,
+    `<rect width="100%" height="100%" fill="#0d0d0f"/>
+     ${pin(55, 0, 45, 60, '0 0 400 400', 'xMaxYMin', '<circle class="drift" cx="320" cy="80" r="420" fill="url(#red)"/>')}
+     ${pin(0, 45, 45, 55, '0 0 400 400', 'xMinYMax', '<circle class="drift" cx="60" cy="340" r="400" fill="url(#grey)"/>')}
+     ${pin(62, 0, 38, 46, '90 96 202 208', 'xMaxYMin', `<g class="drift">${mark(0.28)}</g>`)}
+     ${pin(2, 72, 16, 26, '90 96 202 208', 'xMinYMax', mark(0.16))}
+     <svg x="0" y="0" width="100%" height="4" viewBox="0 0 100 100" preserveAspectRatio="none">${bar}</svg>
+     ${fullCalm}`,
+  )
+}
+
+/** The 7Span spinner mark: the logo's seven triangles lighting up one after another, in a loop. A small drawing for the
+ *  row that shows while a turn runs. */
+export function sevenSpanSpinnerSvg(): string {
+  const tri: [string, string][] = [
+    ['171.55,166.66 94.57,166.66 133.06,100', '#c60008'],
+    ['133.06,100 210.04,100 171.55,166.66', '#e40922'],
+    ['210.04,100 287.02,100 248.53,166.66', '#d6001a'],
+    ['248.53,166.66 171.55,166.66 210.04,100', '#f71a27'],
+    ['171.55,166.66 248.53,166.66 210.04,233.34', '#c60008'],
+    ['210.04,233.34 133.06,233.34 171.55,166.66', '#d6001a'],
+    ['133.06,233.34 210.04,233.34 171.55,300', '#f71a27'],
+  ]
+  const polys = tri.map(([pts, c], i) => `<polygon class="t" style="animation-delay:${(i * 0.18).toFixed(2)}s" points="${pts}" fill="${c}"/>`).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 96 202 208" width="30" height="31"><style>.t{opacity:.18;animation:on 1.6s ease-in-out infinite}@keyframes on{0%,100%{opacity:.18}20%{opacity:1}55%{opacity:.18}}${STILL}</style>${polys}</svg>`
+}

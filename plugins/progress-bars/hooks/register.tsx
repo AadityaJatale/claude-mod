@@ -1,35 +1,72 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import { apply, doneCount, GUIDE, INPUT_SCHEMA, labelOf, summary } from './bars'
+import {
+  addTokens,
+  apply,
+  BARS_CEILING,
+  DEFAULT_KEEP,
+  doneCount,
+  finishPrompts,
+  fmtElapsed,
+  fmtTokens,
+  foldTask,
+  fraction,
+  GUIDE,
+  INPUT_SCHEMA,
+  startPrompt,
+  summary,
+  track,
+} from './bars'
 import type { Bar, Change, Helper } from './bars'
 
-// Progress Bars: Claude tracks multi-step work with a tool, and the person sees the bars above the prompt,
-// with a line for each helper agent running. /progress-bars turns them on or off and clears them.
+// Progress Bars. Two kinds of bar sit above the prompt:
+//  - a prompt bar, opened the moment you send a prompt. It counts time and tokens, follows the steps Claude reports
+//    with the progress tool, and stays after the answer so you can see how long it took and what it cost;
+//  - a task bar from the tool, when no prompt is running.
+// /progress-bars switches them on or off and sets how many stay; the ✕ on a bar closes it.
 
 const COMMAND = 'progress-bars'
 const TOOL = 'progress'
 const OFF_KEY = 'off'
+const MAX_KEY = 'max'
+const AUTOCLOSE_KEY = 'autoclose'
+const AGENTS_KEY = 'agents'
 const AGENT_TOOLS = new Set(['Agent', 'Task'])
+const PERSON_ORIGINS = new Set(['composer', 'bridge', 'sdk', 'slack-ping'])
+const TRACK_WIDTH = 22
+const TICK_MS = 1000
 
 const bars = atom({ plugin: 'progress-bars', key: 'bars' } as const, [] as Bar[])
 const helpers = atom({ plugin: 'progress-bars', key: 'helpers' } as const, [] as Helper[])
+
+let promptCount = 0
 
 async function isOff($: EngineInterface): Promise<boolean> {
   return (await $.store.get(OFF_KEY)) === true
 }
 
+async function keepCount($: EngineInterface): Promise<number> {
+  const v = await $.store.get(MAX_KEY)
+  return typeof v === 'number' && v >= 1 && v <= BARS_CEILING ? Math.floor(v) : DEFAULT_KEEP
+}
+
+const flag = async ($: EngineInterface, key: string, fallback: boolean): Promise<boolean> => {
+  const v = await $.store.get(key)
+  return typeof v === 'boolean' ? v : fallback
+}
+
 async function runTool($: EngineInterface, input: Change): Promise<string> {
   if (await isOff($)) return 'Progress bars are off; carry on without them.'
   const now = await read($, bars)
-  const out = apply(now, input)
+  const out = foldTask(now, input) ?? apply(now, input)
   if ('error' in out) return out.error
   await update($, bars, () => out.bars)
   return summary(out.bar)
 }
 
 async function runCommand($: EngineInterface, args: string): Promise<string> {
-  const word = args.trim().toLowerCase()
+  const [word = '', value = ''] = args.trim().toLowerCase().split(/\s+/)
   if (word === 'on' || word === 'off') {
     await $.store.set(OFF_KEY, word === 'off')
     if (word === 'off') await update($, bars, () => [])
@@ -39,17 +76,41 @@ async function runCommand($: EngineInterface, args: string): Promise<string> {
     await update($, bars, () => [])
     return 'Progress bars cleared.'
   }
+  if (word === 'max') {
+    const n = Number(value)
+    if (!Number.isInteger(n) || n < 1 || n > BARS_CEILING) return `Say how many bars stay, 1 to ${BARS_CEILING}: /progress-bars max 5 (now ${await keepCount($)}).`
+    await $.store.set(MAX_KEY, n)
+    return `Up to ${n} bars stay above the prompt.`
+  }
+  if (word === 'autoclose' || word === 'agents') {
+    const key = word === 'agents' ? AGENTS_KEY : AUTOCLOSE_KEY
+    const now = value === 'on' ? true : value === 'off' ? false : !(await flag($, key, word === 'agents'))
+    await $.store.set(key, now)
+    return word === 'agents'
+      ? `Helper agent rows are ${now ? 'shown' : 'hidden'}.`
+      : `Finished bars ${now ? 'leave when you send the next prompt' : 'stay until you close them'}.`
+  }
   const list = await read($, bars)
-  const head = `Progress bars are ${(await isOff($)) ? 'off' : 'on'}.`
+  const head = `Progress bars are ${(await isOff($)) ? 'off' : 'on'}; up to ${await keepCount($)} stay.`
   return list.length ? [head, ...list.map(summary)].join('\n') : `${head} No bars right now.`
+}
+
+async function countTokens($: EngineInterface, answer: unknown): Promise<void> {
+  try {
+    const u = (answer as { usage?: Record<string, unknown> } | undefined)?.usage
+    const used = (Number(u?.input_tokens) || 0) + (Number(u?.output_tokens) || 0) + (Number(u?.cache_creation_input_tokens) || 0)
+    if (used > 0) await update($, bars, list => addTokens(list, used))
+  } catch {
+    // a figure on a bar, nothing more
+  }
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: COMMAND,
-      description: 'Progress bars above the prompt: on, off, clear, or no argument for the status',
-      argumentHint: '[on | off | clear]',
+      description: 'Progress bars above the prompt: on, off, clear, max <n>, autoclose, agents; no argument shows the status',
+      argumentHint: '[on | off | clear | max <n> | autoclose | agents]',
       immediate: true,
     })
     await $.tool.register({
@@ -59,12 +120,37 @@ export const register: Register = on => {
       isReadOnly: true,
       isConcurrencySafe: true,
     })
+    // the clock on a running bar ticks once a second
+    $.clock.every(TICK_MS, () => {
+      void read($, bars)
+        .then(list => {
+          if (list.some(b => b.state === 'running')) $.ui.invalidate('ui.render')
+        })
+        .catch(() => undefined)
+    })
     return next(e)
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => ({ text: await runCommand($, e.args), isTextDisplayOnly: true }))
 
   on('tool.run', { tool: 'mcp__progress-bars__progress' }, async ($, e) => ({ result: await runTool($, e as unknown as Change) }))
+
+  // The bar opens the moment a prompt is sent, before anything is answered.
+  on('prompt.submit', async ($, e, next) => {
+    try {
+      const typed = (e.text ?? '').trim()
+      if (typed && !typed.startsWith('/') && PERSON_ORIGINS.has(e.origin.kind) && !(await isOff($))) {
+        const now = await $.clock.now()
+        const keep = await keepCount($)
+        const autoclose = await flag($, AUTOCLOSE_KEY, false)
+        promptCount += 1
+        await update($, bars, list => startPrompt(list, `prompt:${now}:${promptCount}`, typed, now, keep, autoclose))
+      }
+    } catch {
+      // the bar is a view; never hold the prompt back for it
+    }
+    return next(e)
+  })
 
   on('tool.call', async ($, e, next) => {
     if (!AGENT_TOOLS.has(String(e.tool)) || e.agentId !== undefined) return next(e)
@@ -78,8 +164,19 @@ export const register: Register = on => {
     }
   }).catch(($, e, next) => next(e))
 
+  // Every model request adds its tokens to the prompt bars that are running.
+  on('turn.step', async function* ($, e, next) {
+    const answer = yield* next(e)
+    await countTokens($, answer)
+    return answer
+  })
+
+  // The prompt bar finishes with the turn, and stays.
   on('turn.complete', async ($, e, next) => {
-    if (e.agentId === undefined) await update($, bars, list => list.filter(b => b.state !== 'done'))
+    if (e.agentId === undefined) {
+      const now = await $.clock.now()
+      await update($, bars, list => finishPrompts(list, now, e.reason === 'answer'))
+    }
     return next(e)
   })
 
@@ -89,27 +186,57 @@ export const register: Register = on => {
     return { sections: [...result.sections, { id: 'progress-bars', text: GUIDE, scope: 'session' as const }] }
   })
 
+  // ✕ closes one bar.
+  on('ui.press', { plugin: 'progress-bars', element: /^pb-x-.+$/ }, async ($, e) => {
+    const id = e.element.slice('pb-x-'.length)
+    await update($, bars, list => list.filter(b => b.id !== id))
+    return { element: e.element }
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const list = await read($, bars)
-    const running = await read($, helpers)
+    const running = (await flag($, AGENTS_KEY, true)) ? await read($, helpers) : []
     if (e.props.hasSurvey || (!list.length && !running.length)) return next(e)
-    const { Box, Progress, Text } = $.ui.resolve(e)
+    const rest = await next(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const now = await $.clock.now()
+    const tick = Math.floor(now / 400)
     return (
       <Box flexDirection="column">
-        {list.map(bar => (
-          <Box key={bar.id} flexDirection="column">
-            <Progress
-              label={labelOf(bar)}
-              value={doneCount(bar)}
-              max={Math.max(bar.steps.length, 1)}
-              valueText={`${doneCount(bar)} of ${bar.steps.length}`}
-              color={bar.state === 'error' ? 'red' : bar.state === 'done' ? 'green' : undefined}
-            />
-            {bar.note ? <Text dimColor>{bar.note}</Text> : null}
-          </Box>
-        ))}
+        {rest}
+        {list.map(bar => {
+          const frac = fraction(bar)
+          const mark = bar.state === 'done' ? '✓' : bar.state === 'error' ? '✗' : '●'
+          const tone = bar.state === 'done' ? 'green' : bar.state === 'error' ? 'red' : undefined
+          const end = bar.endedAt ?? now
+          const active = bar.steps.find(s => s.status === 'active')
+          const pct = frac === null ? '' : `${Math.round(frac * 100)}%`
+          return (
+            <Box key={bar.id} flexDirection="column">
+              <Box flexDirection="row" gap={1} alignItems="center">
+                <Text color={tone} bold>
+                  {mark}
+                </Text>
+                <Text wrap="truncate-end">{bar.title}</Text>
+                <Text color={tone} dimColor={bar.state === 'running'}>
+                  {track(TRACK_WIDTH, frac, tick)}
+                </Text>
+                <Text dimColor>{pct}</Text>
+                <Text dimColor>{bar.startedAt === undefined ? '' : `⏱ ${fmtElapsed(end - bar.startedAt)}`}</Text>
+                <Text dimColor>{bar.tokens ? `${fmtTokens(bar.tokens)} tok` : ''}</Text>
+                <Button key={`pb-x-${bar.id}`} plain dimColor label="✕" onPress={() => undefined} />
+              </Box>
+              {bar.state === 'running' && (active || bar.steps.length) ? (
+                <Text dimColor wrap="truncate-end">
+                  {`   ↳ ${doneCount(bar)} of ${bar.steps.length}${active ? ` · ${active.title}` : ''}`}
+                </Text>
+              ) : null}
+              {bar.note ? <Text dimColor>{`   ${bar.note}`}</Text> : null}
+            </Box>
+          )
+        })}
         {running.map(h => (
-          <Progress key={h.id} label={`helper: ${h.label}`} />
+          <Text key={h.id} dimColor wrap="truncate-end">{`   ◦ helper: ${h.label}`}</Text>
         ))}
       </Box>
     )

@@ -29,3 +29,7 @@ active step is done, start the next), `done` (step titles), `active` (a step tit
 - `hooks/progress-bars.test.tsx`: tests (`claude plugin test .`).
 
 MIT licence, see `LICENSE`.
+
+## Prompt bars
+
+Each prompt you send opens a bar at once. It shows the prompt, a track, the elapsed time and the tokens used. When Claude reports steps with the `progress` tool they fold into that bar (`2 of 5 · step name`). When the answer ends the bar turns green and stays, so you can see how long it took and what it cost. Close one with its ✕. `/progress-bars max <n>` sets how many stay (1 to 8), `/progress-bars autoclose` makes finished bars leave at your next prompt, and `/progress-bars agents` folds or shows the helper rows.

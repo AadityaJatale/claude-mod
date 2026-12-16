@@ -3,7 +3,20 @@
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed'
 export type Step = { title: string; status: StepStatus }
 export type BarState = 'running' | 'done' | 'error'
-export type Bar = { id: string; title: string; steps: Step[]; state: BarState; note?: string }
+/** A bar is a task the model tracks, or one the mod opens for each prompt (kind 'prompt') and keeps after the answer. */
+export type Bar = {
+  id: string
+  title: string
+  steps: Step[]
+  state: BarState
+  note?: string
+  kind?: 'prompt'
+  startedAt?: number
+  endedAt?: number
+  tokens?: number
+  /** For a prompt bar: the id the model gave its own task bar, folded into this one. */
+  taskId?: string
+}
 export type Helper = { id: string; label: string }
 
 export type Change = {
@@ -19,6 +32,8 @@ export type Change = {
 }
 
 export const MAX_BARS = 4
+export const BARS_CEILING = 8
+export const DEFAULT_KEEP = 5
 const MAX_STEPS = 12
 
 /** Applies one call of the tool. Returns the new list, or an error the model reads. */
@@ -65,7 +80,8 @@ export function apply(bars: readonly Bar[], c: Change): { bars: Bar[]; bar: Bar 
 
   const bar: Bar = { id: c.id, title: c.title ?? old?.title ?? c.id, steps, state, ...(c.note ? { note: c.note } : {}) }
   const rest = bars.filter(b => b.id !== c.id)
-  return { bars: [...rest, bar].slice(-MAX_BARS), bar }
+  const kept: Bar = { ...bar, ...(old?.kind ? { kind: old.kind } : {}), ...(old?.startedAt !== undefined ? { startedAt: old.startedAt } : {}), ...(old?.endedAt !== undefined ? { endedAt: old.endedAt } : {}), ...(old?.tokens ? { tokens: old.tokens } : {}), ...(old?.taskId ? { taskId: old.taskId } : {}) }
+  return { bars: [...rest, kept].slice(-BARS_CEILING), bar: kept }
 }
 
 export function doneCount(bar: Bar): number {
@@ -107,3 +123,64 @@ export const INPUT_SCHEMA = {
   },
   required: ['id'],
 } as const
+
+/** The bar the mod opens when you send a prompt: it counts time and tokens, and stays after the answer. */
+export function startPrompt(bars: readonly Bar[], id: string, text: string, now: number, keep: number, autoclose: boolean): Bar[] {
+  const title = text.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Prompt'
+  const bar: Bar = { id, title, steps: [], state: 'running', kind: 'prompt', startedAt: now }
+  const before = autoclose ? bars.filter(b => b.state === 'running') : [...bars]
+  return [...before, bar].slice(-Math.max(1, keep))
+}
+
+/** The turn ended: every running prompt bar finishes (done on an answer, error when stopped). */
+export function finishPrompts(bars: readonly Bar[], now: number, answered: boolean): Bar[] {
+  return bars.map(b => {
+    if (b.kind !== 'prompt' || b.state !== 'running') return b
+    const steps = answered ? b.steps.map(s => (s.status === 'failed' ? s : { ...s, status: 'done' as const })) : b.steps
+    return { ...b, steps, state: answered ? 'done' : 'error', endedAt: now, ...(answered ? {} : { note: 'Stopped' }) }
+  })
+}
+
+export function addTokens(bars: readonly Bar[], used: number): Bar[] {
+  return bars.map(b => (b.kind === 'prompt' && b.state === 'running' ? { ...b, tokens: (b.tokens ?? 0) + used } : b))
+}
+
+/** A model task bar folds into the prompt bar that is running, so one bar shows the whole prompt. */
+export function foldTask(bars: readonly Bar[], c: Change): { bars: Bar[]; bar: Bar } | { error: string } | null {
+  const host = [...bars].reverse().find(b => b.kind === 'prompt' && b.state === 'running' && (!b.taskId || b.taskId === c.id))
+  if (!host) return null
+  const virtual: Bar = { id: c.id, title: host.title, steps: host.steps, state: 'running' }
+  const out = apply(host.steps.length ? [virtual] : [], c)
+  if ('error' in out) return out
+  const merged: Bar = { ...host, steps: out.bar.steps, taskId: c.id, ...(c.note ? { note: c.note } : {}) }
+  return { bars: bars.map(b => (b.id === host.id ? merged : b)), bar: { ...out.bar, id: c.id } }
+}
+
+/** 0 to 1; null while a running bar has no steps to count. */
+export function fraction(bar: Bar): number | null {
+  if (bar.state === 'done') return 1
+  if (!bar.steps.length) return null
+  return doneCount(bar) / bar.steps.length
+}
+
+export function fmtTokens(n: number): string {
+  return n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k` : String(n)
+}
+
+export function fmtElapsed(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000))
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
+}
+
+/** A track of block characters: filled to the fraction, or a moving stretch while the length is unknown. */
+export function track(width: number, frac: number | null, tick: number): string {
+  if (frac !== null) {
+    const full = Math.round(Math.min(1, Math.max(0, frac)) * width)
+    return '█'.repeat(full) + '░'.repeat(width - full)
+  }
+  const span = Math.max(3, Math.floor(width / 5))
+  const at = tick % (width + span)
+  return Array.from({ length: width }, (_, i) => (i >= at - span && i < at ? '█' : '░')).join('')
+}
+
+export type Setting = { max: number; autoclose: boolean; agents: boolean }
