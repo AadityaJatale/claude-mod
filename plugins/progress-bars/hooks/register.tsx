@@ -9,7 +9,6 @@ import {
   cells,
   BARS_CEILING,
   DEFAULT_KEEP,
-  doneCount,
   finishPrompts,
   fmtElapsed,
   fmtTokens,
@@ -227,7 +226,6 @@ export const register: Register = on => {
           const frac = fraction(bar)
           const tone = bar.state === 'done' ? DONE : bar.state === 'error' ? FAILED : ACTIVE
           const end = bar.endedAt ?? now
-          const active = bar.steps.find(s => s.status === 'active')
           const pct = frac === null ? '' : `${Math.round(frac * 100)}%`
           const time = bar.startedAt === undefined ? '' : fmtElapsed(end - bar.startedAt)
           return (
@@ -253,11 +251,6 @@ export const register: Register = on => {
                 <Text dimColor>{pad(bar.tokens ? `${fmtTokens(bar.tokens)} tok` : '', 9)}</Text>
                 <Button key={`pb-x-${bar.id}`} plain dimColor label="✕" onPress={() => undefined} />
               </Box>
-              {bar.state === 'running' && active ? (
-                <Text dimColor wrap="truncate-end">
-                  {`   ${doneCount(bar) + 1}/${bar.steps.length} · ${active.title}${bar.taskId ? '' : '…'}`}
-                </Text>
-              ) : null}
               {bar.note ? <Text dimColor>{`   ${bar.note}`}</Text> : null}
             </Box>
           )
