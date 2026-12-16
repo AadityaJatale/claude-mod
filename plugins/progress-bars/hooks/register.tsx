@@ -103,9 +103,20 @@ async function runCommand($: EngineInterface, args: string): Promise<string> {
 
 async function countTokens($: EngineInterface, answer: unknown): Promise<void> {
   try {
-    const u = (answer as { usage?: Record<string, unknown> } | undefined)?.usage
-    const used = (Number(u?.input_tokens) || 0) + (Number(u?.output_tokens) || 0) + (Number(u?.cache_creation_input_tokens) || 0)
-    if (used > 0) await update($, bars, list => addTokens(list, used))
+    const a = answer as { usage?: Record<string, unknown>; message?: { usage?: Record<string, unknown> } } | undefined
+    const u = a?.usage ?? a?.message?.usage
+    if (!u) return
+    const n = (k: string, alt: string) => Number(u[k] ?? u[alt]) || 0
+    // everything the model read or wrote on this request, cached or not
+    const used =
+      n('input_tokens', 'inputTokens') +
+      n('output_tokens', 'outputTokens') +
+      n('cache_creation_input_tokens', 'cacheCreationInputTokens') +
+      n('cache_read_input_tokens', 'cacheReadInputTokens')
+    if (used > 0) {
+      await update($, bars, list => addTokens(list, used))
+      $.ui.invalidate('ui.render')
+    }
   } catch {
     // a figure on a bar, nothing more
   }

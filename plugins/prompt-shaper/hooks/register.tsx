@@ -6,7 +6,7 @@ import type { Answer, Mode } from './shape'
 // Prompt Shaper. A prompt of 150 words or more is looked at before it is sent:
 //  1. a small model lists the details that are missing, if any, and you answer them with a tap;
 //  2. it writes a clear brief from your prompt and your answers;
-//  3. auto sends the brief; ask puts it in the prompt box so you can read, change and send it yourself; off does nothing.
+//  3. the brief goes into the prompt box; you read, change and send it yourself. Nothing is sent for you. off does nothing.
 // Any failure sends your prompt as typed. /prompt-shaper undo puts your original back in the box.
 
 const COMMAND = 'prompt-shaper'
@@ -14,7 +14,7 @@ const MODE_KEY = 'mode'
 const LAST_KEY = 'lastOriginal'
 
 async function modeOf($: EngineInterface): Promise<Mode> {
-  return parseMode(String((await $.store.get(MODE_KEY)) ?? '')) ?? 'auto'
+  return parseMode(String((await $.store.get(MODE_KEY)) ?? '')) === 'off' ? 'off' : 'ask'
 }
 
 async function small($: EngineInterface, prompt: string, maxTokens: number): Promise<string | undefined> {
@@ -33,20 +33,17 @@ async function askQuestions($: EngineInterface, text: string): Promise<Answer[]>
 }
 
 function statusText(mode: Mode): string {
-  const how = {
-    auto: 'asks what is missing, then sends a clear brief',
-    ask: 'asks what is missing, then puts a clear brief in the prompt box for you to send',
-    off: 'leaves prompts alone',
-  }[mode]
-  return `Prompt Shaper is ${mode}: for prompts of ${MIN_WORDS} words or more it ${how}.`
+  return mode === 'off'
+    ? 'Prompt Shaper is off: prompts are left alone.'
+    : `Prompt Shaper is on: for prompts of ${MIN_WORDS} words or more it asks what is missing, then puts a clear brief in the prompt box for you to send.`
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: COMMAND,
-      description: 'Prompt Shaper for prompts of 150 words or more: auto, ask or off; undo puts your original back',
-      argumentHint: '[auto | ask | off | undo]',
+      description: 'Prompt Shaper for prompts of 150 words or more: on or off; undo puts your original back',
+      argumentHint: '[on | off | undo]',
       immediate: true,
     })
     return next(e)
@@ -54,7 +51,7 @@ export const register: Register = on => {
 
   on('command.run', { command: COMMAND }, async ($, e) => {
     const word = e.args.trim().toLowerCase().split(/\s+/)[0] ?? ''
-    const mode = parseMode(word)
+    const mode = word === 'on' ? 'ask' : parseMode(word) === 'off' ? 'off' : parseMode(word) ? 'ask' : undefined
     if (mode) {
       await $.store.set(MODE_KEY, mode)
       return { text: statusText(mode), isTextDisplayOnly: true }
@@ -79,12 +76,8 @@ export const register: Register = on => {
     if (!brief) return next(e)
     await $.store.set(LAST_KEY, e.text)
 
-    if (mode === 'ask') {
-      await $.prompt.fill({ text: brief })
-      $.ui.toast(`Prompt Shaper put a brief of your ${wordCount(e.text)}-word prompt in the box. Change it if you like, then send.`)
-      return { drop: 'Prompt Shaper put a brief in the prompt box for you to send.' }
-    }
-    $.ui.toast('Prompt Shaper sent a brief of your prompt. /prompt-shaper undo puts the original back in the box.')
-    return next({ ...e, text: brief })
+    await $.prompt.fill({ text: brief })
+    $.ui.toast(`Prompt Shaper put a brief of your ${wordCount(e.text)}-word prompt in the box. Change it if you like, then send.`)
+    return { drop: 'Prompt Shaper put a brief in the prompt box for you to send.' }
   }).catch(($, e, next) => next(e))
 }

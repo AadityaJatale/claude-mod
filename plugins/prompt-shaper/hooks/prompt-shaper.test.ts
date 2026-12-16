@@ -19,7 +19,7 @@ test('only prompts of 150 words that are not mostly code are shaped; questions p
   expect(parseQuestions('not json')).toEqual([])
 })
 
-test('auto asks then sends the brief; ask fills the box; off and short prompts pass as typed', async ($, on) => {
+test('on asks then fills the box and sends nothing; off and short prompts pass as typed', async ($, on) => {
   mock.store(on)
   on('command.register', () => ({ value: { command: 'prompt-shaper' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -41,9 +41,6 @@ test('auto asks then sends the brief; ask fills the box; off and short prompts p
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   expect((await $.prompt.submit({ text: 'fix the bug' } as never)).text).toBe('fix the bug')
-  expect((await $.prompt.submit({ text: LONG } as never)).text).toBe(BRIEF)
-
-  await $.command.run({ command: 'prompt-shaper', args: 'ask' } as never)
   const dropped = (await $.prompt.submit({ text: LONG } as never)) as { drop?: string }
   expect(dropped.drop).toContain('prompt box')
   expect(filled).toBe(BRIEF)
