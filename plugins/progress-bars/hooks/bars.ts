@@ -32,7 +32,7 @@ export type Change = {
 }
 
 export const MAX_BARS = 4
-export const BARS_CEILING = 8
+export const BARS_CEILING = 5
 export const DEFAULT_KEEP = 5
 const MAX_STEPS = 12
 

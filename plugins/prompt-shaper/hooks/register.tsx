@@ -12,8 +12,6 @@ import type { Answer, Mode } from './shape'
 const COMMAND = 'prompt-shaper'
 const MODE_KEY = 'mode'
 const LAST_KEY = 'lastOriginal'
-const PLUGIN = 'prompt-shaper'
-const MODE_LABEL: Record<Mode, string> = { auto: 'Auto', ask: 'Ask', off: 'Off' }
 
 async function modeOf($: EngineInterface): Promise<Mode> {
   return parseMode(String((await $.store.get(MODE_KEY)) ?? '')) ?? 'auto'
@@ -59,7 +57,6 @@ export const register: Register = on => {
     const mode = parseMode(word)
     if (mode) {
       await $.store.set(MODE_KEY, mode)
-      $.ui.invalidate('ui.render')
       return { text: statusText(mode), isTextDisplayOnly: true }
     }
     if (word === 'undo') {
@@ -90,33 +87,4 @@ export const register: Register = on => {
     $.ui.toast('Prompt Shaper sent a brief of your prompt. /prompt-shaper undo puts the original back in the box.')
     return next({ ...e, text: brief })
   }).catch(($, e, next) => next(e))
-
-  // The mode picker beside the folder and branch: Auto, Ask and Off, the current one marked.
-  on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
-    const below = await next(e)
-    try {
-      const { Box, Button, Text } = $.ui.resolve(e)
-      const mode = await modeOf($)
-      return (
-        <Box flexDirection="row" alignItems="center" gap={1}>
-          <Box flexDirection="row" alignItems="center" gap={0}>
-            <Text dimColor>Shaper </Text>
-            {(['auto', 'ask', 'off'] as const).map(m => (
-              <Button key={`ps-${m}`} plain dimColor={m !== mode} label={m === mode ? `[${MODE_LABEL[m]}]` : ` ${MODE_LABEL[m]} `} onPress={() => undefined} />
-            ))}
-          </Box>
-          {below}
-        </Box>
-      )
-    } catch {
-      return below
-    }
-  })
-
-  on('ui.press', { plugin: PLUGIN, element: /^ps-(auto|ask|off)$/ }, async ($, e) => {
-    const mode = parseMode(e.element.slice('ps-'.length))
-    if (mode) await $.store.set(MODE_KEY, mode)
-    $.ui.invalidate('ui.render')
-    return { element: e.element }
-  })
 }
