@@ -9,6 +9,7 @@ import type { Seen } from './panel'
 const COMMAND = 'mods'
 const OFF_KEY = 'off'
 const SEEN_KEY = 'seen'
+const INSTALLED_KEY = 'installed'
 const RELOAD_DELAY_MS = 200
 
 async function offList($: EngineInterface): Promise<string[]> {
@@ -18,7 +19,33 @@ async function offList($: EngineInterface): Promise<string[]> {
 
 async function seenList($: EngineInterface): Promise<Seen[]> {
   const v = await $.store.get(SEEN_KEY)
-  return Array.isArray(v) ? (v as Seen[]).filter(m => m && typeof m.name === 'string') : []
+  const all = Array.isArray(v) ? (v as Seen[]).filter(m => m && typeof m.name === 'string') : []
+  const inst = await $.store.get(INSTALLED_KEY)
+  return Array.isArray(inst) && inst.length ? all.filter(m => inst.includes(m.name)) : all
+}
+
+// The mods installed for this person, read from Claude's own list, so the panel knows them before they load.
+async function installedNames($: EngineInterface): Promise<string[]> {
+  try {
+    const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME')) || ''
+    const raw = JSON.parse(String(await $.fs.read(`${home}/.claude/plugins/installed_plugins.json`)))
+    return Object.keys(raw.plugins ?? {}).map(k => k.split('@')[0] ?? '').filter(n => n && n !== SELF)
+  } catch {
+    return []
+  }
+}
+
+async function syncInstalled($: EngineInterface): Promise<void> {
+  const names = await installedNames($)
+  if (!names.length) return
+  let seen = await seenList($)
+  for (const n of names) if (!seen.some(m => m.name === n)) seen = remember(seen, { name: n, source: 'installed', tier: 'user' })
+  await $.store.set(SEEN_KEY, seen)
+  await $.store.set(INSTALLED_KEY, names)
+  // a switch for something no longer installed is stale
+  const off = await offList($)
+  const keep = off.filter(n => names.includes(n))
+  if (keep.length !== off.length) await $.store.set(OFF_KEY, keep)
 }
 
 // A command cannot run another while it holds the turn: the reload waits until /mods has answered.
@@ -70,6 +97,7 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e))
 
   on('session.start', async ($, e, next) => {
+    await syncInstalled($)
     await $.command.register({
       name: COMMAND,
       description: 'List mods and switch them on or off: /mods, /mods off <name>, /mods on <name>',
