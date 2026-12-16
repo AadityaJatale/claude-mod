@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 import {
   codeRainSpinnerSvg, codeRainSvg, deepSpaceSpinnerSvg, deepSpaceSvg, crimsonForgeSpinnerSvg, crimsonForgeSvg, neonNightSpinnerSvg, neonNightSvg,
-  paperLightSpinnerSvg, paperLightSvg,
+  paperLightSpinnerSvg, paperLightSvg, vestirixSpinnerSvg, vestirixSvg,
 } from './scenes'
 
 // Theme Studio: one command, /theme-studio <name>, dresses the whole desktop app: an animated backdrop behind the
@@ -42,6 +42,32 @@ type Theme = {
 const bell = (notes: string[], gain = 0.25, step = 0.08) => ({ layers: [{ wave: 'bell', notes, step, gain }] })
 
 const THEMES: readonly Theme[] = [
+  {
+    id: 'vestirix',
+    title: 'Vestirix',
+    blurb: 'Graphite with the V mark, its dashed road moving into the orange dot, and an orange light travelling a road',
+    mode: 'dark',
+    scene: vestirixSvg,
+    tint: '#12151A',
+    spinner: { svg: vestirixSpinnerSvg, color: '#F0481E', end: ' ●', words: ['Fitting', 'Tailoring', 'Measuring', 'Styling', 'Sizing up', 'Trying on'] },
+    radius: 10,
+    pal: {
+      s0: '#12151A', s1: '#171B21', s2: '#1E232B', s3: '#262C35',
+      text: '#EDEFEA', text2: '#C9CCC5', muted: '#8C918A',
+      border: '#2E343D', accent: '#F0481E', accentText: '#FF6B45', accentBg: '#3A1910', onAccent: '#ffffff',
+      userBg: '#2A1C17', userText: '#EDEFEA',
+    },
+    sound: {
+      // soft and clean: a light tick when you send, a two-note chime when Claude is done
+      cues: {
+        send: { layers: [{ wave: 'sine', notes: ['E5', 'B5'], step: 0.05, gain: 0.1 }] },
+        tool: { layers: [{ wave: 'triangle', notes: ['A6'], gain: 0.05 }] },
+        done: bell(['D5', 'A5']),
+        ask: bell(['A5', 'E6'], 0.22, 0.12),
+        error: { layers: [{ wave: 'square', notes: ['D3', 'A2'], step: 0.14, gain: 0.1 }] },
+      },
+    },
+  },
   {
     id: 'crimson-forge',
     title: 'Crimson Forge',

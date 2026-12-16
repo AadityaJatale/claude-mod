@@ -208,3 +208,38 @@ export function paperLightSpinnerSvg(): string {
     '.d{animation:d 1.2s ease-in-out infinite}@keyframes d{0%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-14px);opacity:1}}',
     `${dot(10, '#b5552b', 0)}${dot(24, '#51473d', -0.2)}${dot(38, '#9cc3b2', -0.4)}`)
 }
+
+// ---- Vestirix: the V mark with its dashed road and orange dot ----
+const V_PATH = 'M0 0H15L24 30L33 0H48L31 50H17Z'
+const V_ROAD = 'M7.5 3L19 34'
+
+/** Vestirix: a graphite ground. The V mark sits large and faint in the upper right, its dashed road moving down into
+ *  the orange dot, which breathes; a long dashed road curves up from the lower left with an orange light travelling it. */
+export function vestirixSvg(): string {
+  const road = 'M-20 290 C 80 250, 150 130, 260 160 S 380 70, 430 10'
+  return fluid(
+    `.road{animation:road 2.6s linear infinite}@keyframes road{to{stroke-dashoffset:-7}}
+     .far{animation:far 9s linear infinite}@keyframes far{to{stroke-dashoffset:-36}}
+     .dot{transform-box:fill-box;transform-origin:center;animation:dot 3.2s ease-in-out infinite}@keyframes dot{50%{transform:scale(1.18);opacity:.7}}
+     .trav{animation:trav 16s linear infinite}@keyframes trav{from{stroke-dashoffset:0}to{stroke-dashoffset:-101}}`,
+    `${glow('vx1', '#F0481E', 0.16)}${glow('vx2', '#EDEFEA', 0.06)}${CALM}`,
+    `<rect width="100%" height="100%" fill="#12151A"/>
+     ${pin(55, 0, 45, 55, '0 0 400 400', 'xMaxYMin', '<circle cx="320" cy="90" r="300" fill="url(#vx2)"/>')}
+     ${pin(0, 50, 50, 50, '0 0 400 400', 'xMinYMax', '<circle cx="60" cy="360" r="320" fill="url(#vx1)"/>')}
+     ${pin(62, 3, 34, 42, '-4 -4 56 58', 'xMaxYMin', `<path d="${V_PATH}" fill="#EDEFEA" fill-opacity=".1"/>
+       <path class="road" d="${V_ROAD}" stroke="#12151A" stroke-width="2.2" stroke-dasharray="3.5 3.5" fill="none"/>
+       <circle class="dot" cx="24" cy="41" r="4.6" fill="#F0481E" fill-opacity=".6"/>`)}
+     ${pin(0, 58, 46, 42, '0 0 400 300', 'xMinYMax', `<path class="far" d="${road}" stroke="#EDEFEA" stroke-opacity=".09" stroke-width="2" stroke-dasharray="10 8" fill="none"/>
+       <path class="trav" d="${road}" pathLength="100" stroke="#F0481E" stroke-opacity=".8" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.5 100.5" fill="none"/>`)}
+     ${fullCalm}`,
+  )
+}
+
+/** Vestirix: the V mark, its dashed road marching down into the orange dot, which pulses. */
+export function vestirixSpinnerSvg(): string {
+  return spin('0 0 48 48',
+    '.road{animation:road 0.9s linear infinite}@keyframes road{to{stroke-dashoffset:-7}}.dot{transform-box:fill-box;transform-origin:center;animation:dot 1.2s ease-in-out infinite}@keyframes dot{50%{transform:scale(1.3)}}',
+    `<g transform="translate(8 7.33) scale(0.6667)"><path d="${V_PATH}" fill="#EDEFEA"/>
+     <path class="road" d="${V_ROAD}" stroke="#12151A" stroke-width="2.2" stroke-dasharray="3.5 3.5" fill="none"/>
+     <circle class="dot" cx="24" cy="41" r="4.6" fill="#F0481E"/></g>`)
+}
