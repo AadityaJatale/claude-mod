@@ -59,6 +59,13 @@ export const SHEETS: readonly Sheet[] = [
     ],
   },
   {
+    name: 'filetree',
+    short: 'Files',
+    groups: [
+      { name: 'File tree pane', actions: [{ label: 'Open', command: 'file-tree', args: 'open' }, { label: 'Open or close', command: 'file-tree' }] },
+    ],
+  },
+  {
     name: 'theme-studio',
     short: 'Theme',
     groups: [

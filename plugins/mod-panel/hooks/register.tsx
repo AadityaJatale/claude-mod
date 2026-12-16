@@ -2,7 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { EMPTY_HOOKS, INFO, OFF_BY_DEFAULT, order, SELF_SWITCHED, sheetOf, SHEETS, titleOf } from './catalog'
 import type { Sheet } from './catalog'
-import { listing, RELOAD_ICON, remember, resolveName, SELF, SWITCHBOARD, switchOff, switchOn } from './panel'
+import { FILES_ICON, listing, RELOAD_ICON, remember, resolveName, SELF, SWITCHBOARD, switchOff, switchOn } from './panel'
 import type { Seen } from './panel'
 
 // Mod Panel. The footer has two buttons: ↻ reloads the mods, ⚙ opens the Switchboard pane. The Switchboard lists
@@ -339,12 +339,15 @@ export const register: Register = on => {
       const { Box, Button, Text } = $.ui.resolve(e)
       const desk = e.surface === 'desktop'
       const noop = () => undefined
+      // the file tree button shows while File Tree is installed and switched on
+      const files = 'filetree' in dirs && !(await offList($)).includes('filetree')
       return (
         <Box flexDirection="row" alignItems="center" gap={1}>
           <Box flexDirection="row" alignItems="center" gap={0}>
             {desk ? null : <Text dimColor>mods </Text>}
             <Button key="mp-reload" plain dimColor label={desk ? RELOAD_ICON : ` ${RELOAD_ICON} `} onPress={noop} />
             <Button key="mp-board" plain dimColor label={desk ? SWITCHBOARD : ` ${SWITCHBOARD} `} onPress={noop} />
+            {files ? <Button key="mp-files" plain dimColor label={desk ? FILES_ICON : ` ${FILES_ICON} `} onPress={noop} /> : null}
           </Box>
           {below}
         </Box>
@@ -362,6 +365,17 @@ export const register: Register = on => {
 
   on('ui.press', { plugin: SELF, element: 'mp-board' }, async ($, e) => {
     void openBoard($).catch(() => $.ui.toast('Mod Panel: no free pane for the Switchboard. Close a side pane and try again.'))
+    return { element: e.element }
+  })
+
+  on('ui.press', { plugin: SELF, element: 'mp-files' }, async ($, e) => {
+    $.command.run({ command: 'file-tree', args: '' }).then(
+      r => {
+        const said = oneLine((r as { text?: unknown }).text, 160)
+        if (said && !said.startsWith('File tree')) $.ui.toast(said)
+      },
+      () => $.ui.toast('Mod Panel: File Tree did not answer. Run /file-tree.'),
+    )
     return { element: e.element }
   })
 

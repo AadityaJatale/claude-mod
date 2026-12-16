@@ -47,3 +47,5 @@ export function listing(seen: readonly Seen[], off: readonly string[]): string {
 const V = '\uFE0E'
 export const RELOAD_ICON = '↻' + V
 export const SWITCHBOARD = '⚙' + V
+/** Opens or closes File Tree's pane, when File Tree is installed and on. */
+export const FILES_ICON = '▤' + V
