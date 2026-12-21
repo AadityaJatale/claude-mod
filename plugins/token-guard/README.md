@@ -120,3 +120,10 @@ tests/*.spec.ts             unit tests for the pure rules
 
 From this folder: `node --test "tests/*.spec.ts"` (56 tests). The rules in `hooks/rules/` are pure functions, so they are
 tested without the engine.
+
+## Install
+
+```
+/plugin marketplace add AadityaJatale/claude-mod
+/plugin install token-guard@aadit-mods
+```

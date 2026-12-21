@@ -1,10 +1,10 @@
 # Privacy Mask (`privacy-mask`)
 
 Hides private details on screen while you share your screen or record a demo. While it is on, the transcript draws
-emails, phone numbers and money amounts as `blurred blocks (▒▒▒▒), in your messages,
-Claude's replies and tool results.
+emails, phone numbers and money amounts as blurred blocks (`▒▒▒▒`), in your messages, Claude's replies, and tool calls
+and results. Claude's thinking text is not masked.
 
-It starts switched off; once the mod is on, the mask is on (say `/privacy-mask off` to show details). Only the drawing changes. The stored chat, what Claude reads and what `/copy` copies stay exactly as they were.
+The mod starts switched off when Mod Panel is installed. Once it is on, the mask is on (`/privacy-mask off` shows the details). Only the drawing changes. The stored chat, what Claude reads and what `/copy` copies stay exactly as they were.
 
 ## Commands
 
@@ -28,5 +28,12 @@ The choice is kept for new chats.
 - `hooks/mask.ts`: the rules, pure functions.
 - `hooks/register.tsx`: the command and the drawing hooks.
 - `hooks/privacy-mask.test.tsx`: tests (`claude plugin test .`).
+
+## Install
+
+```
+/plugin marketplace add AadityaJatale/claude-mod
+/plugin install privacy-mask@aadit-mods
+```
 
 MIT licence, see `LICENSE`.

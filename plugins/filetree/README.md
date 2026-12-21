@@ -85,3 +85,10 @@ In the terminal it needs the fullscreen layout (`/tui fullscreen`) and at least 
 | Keys and launching | `keys.ts`, `keybind.ts`, `editor.ts`, `open.ts` |
 
 The files stay in one folder, as upstream keeps them, so updates from the original project can still be merged.
+
+## Install
+
+```
+/plugin marketplace add AadityaJatale/claude-mod
+/plugin install filetree@aadit-mods
+```

@@ -11,7 +11,7 @@ import type { Effort, ModelKey, Pick } from '../types'
 // - Small rules kept from the original: "max effort" in a prompt wins, a short "go"/"yes" keeps the effort, a retry
 //   after a cheaper answer goes back up, and an effort you set yourself in the app turns Auto off.
 // - Compaction is written by Haiku 5.5 (far cheaper), falling back to the chat's own model.
-// - One band above the prompt: both settings, the model and effort in use, the context gauge, Auto on or off.
+// - One band above the prompt: both settings, the model and effort in use, Auto on or off.
 // Moving to a fresh chat lives in the chat-handoff mod, the subagent view in progress-bars.
 // Based on effortless 1.72.0 by HeyCubit (MIT).
 
@@ -191,10 +191,10 @@ const helperLevel = atom({ plugin: 'effortless', key: 'helperLevel' } as const, 
 /** The main chat's pick: the model and effort its next requests run at. */
 const pick = atom({ plugin: 'effortless', key: 'pick' } as const, null as Pick | null)
 const isJudging = atom({ plugin: 'effortless', key: 'isJudging' } as const, false)
-const contextPct = atom({ plugin: 'effortless', key: 'contextPct' } as const, null as number | null)
 
 /** The chat's own model, as the app runs it. */
 let chatModel: ModelKey = 'sonnet'
+/** How big the chat is, for moveDownPays. */
 let chatTokens = 0
 /** The effort the app last sent; a change the mod did not make is the person's own pick. */
 let engineEffort: string | undefined
@@ -248,16 +248,11 @@ async function choose($: EngineInterface, next: Pick | null) {
   $.ui.invalidate('ui.render')
 }
 
-async function refreshContext($: EngineInterface) {
+async function refreshTokens($: EngineInterface) {
   try {
-    const c = (await $.session.usage()).context
-    const percent = c?.percent
-    if (c && typeof percent === 'number') {
-      chatTokens = c.tokens ?? chatTokens
-      await update($, contextPct, () => Math.round(percent))
-    }
+    chatTokens = (await $.session.usage()).context?.tokens ?? chatTokens
   } catch {
-    // The gauge keeps its last reading.
+    // The last reading stays.
   }
 }
 
@@ -268,11 +263,11 @@ function step(level: Level, by: number): Level {
 const USAGE = '/model-effort main <level> | helpers <level> | auto on|off. Levels: cheap, balanced, smart.'
 
 async function statusText($: EngineInterface): Promise<string> {
-  const [auto, main, helpers, p, pct] = await Promise.all([read($, isAuto), read($, mainLevel), read($, helperLevel), read($, pick), read($, contextPct)])
+  const [auto, main, helpers, p] = await Promise.all([read($, isAuto), read($, mainLevel), read($, helperLevel), read($, pick)])
   const now = p ? `${labelOf(p.model)} at ${p.effort}${p.why ? ` (${p.why})` : ''}` : `${labelOf(chatModel)}, not judged yet`
   return [
     `effortless: Auto ${auto ? 'on' : 'off'}. Main chat: ${LEVEL_LABEL[main]}. Subagents: ${LEVEL_LABEL[helpers]}.`,
-    `Now: ${now}. Chat model: ${labelOf(chatModel)}. Context: ${pct ?? '?'}%.`,
+    `Now: ${now}. Chat model: ${labelOf(chatModel)}.`,
     lastJudged ? `Last prompt judged began: "${lastJudged}"` : 'No prompt judged yet.',
     USAGE,
   ].join('\n')
@@ -350,7 +345,7 @@ export const register: Register = on => {
     ])
     void $.command.register({ name: 'model-effort', description: 'effortless: main and subagent level (cheap, balanced or smart), Auto on or off', argumentHint: 'main <level> | helpers <level> | auto on|off' }).catch(() => undefined)
     void $.session.model().then(id => { chatModel = keyOf(id) ?? chatModel }).catch(() => undefined)
-    void refreshContext($)
+    void refreshTokens($)
     return next(e)
   })
 
@@ -457,7 +452,7 @@ export const register: Register = on => {
     if (!e.agentId) {
       if (heldPick && (await read($, isAuto))) await choose($, heldPick)
       heldPick = null
-      await refreshContext($)
+      await refreshTokens($)
       $.ui.invalidate('ui.render')
     }
     return result
@@ -525,33 +520,33 @@ export const register: Register = on => {
     }
   })
 
-  // The band above the prompt: both settings, what runs now, the context gauge, Auto.
+  // The band above the prompt: both settings, what runs now, Auto. One line high, and no text wraps, so it stays slim.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     try {
       if (e.props.hasSurvey) return next(e)
       const { Box, Text, Button } = $.ui.resolve(e)
-      const [auto, main, helpers, p, judging, pct] = await Promise.all([read($, isAuto), read($, mainLevel), read($, helperLevel), read($, pick), read($, isJudging), read($, contextPct)])
+      const [auto, main, helpers, p, judging] = await Promise.all([read($, isAuto), read($, mainLevel), read($, helperLevel), read($, pick), read($, isJudging)])
       // what other mods draw beneath this band stays: dropping it would hide their bars
       const rest = await next(e)
       const now = judging ? 'deciding…' : p ? `${labelOf(p.model)} · ${p.effort}` : labelOf(chatModel)
-      const levelButtons = (which: 'main' | 'helpers', level: Level) => [
-        <Button key={`${which}-down`} plain dimColor label=" ‹ " onPress={() => setLevel($, which, step(level, -1))} />,
-        <Text key={`${which}-level`} bold>{LEVEL_LABEL[level]}</Text>,
-        <Button key={`${which}-up`} plain dimColor label=" › " onPress={() => setLevel($, which, step(level, 1))} />,
-      ]
+      const levelButtons = (which: 'main' | 'helpers', level: Level) => (
+        <Box flexDirection="row" alignItems="center" flexShrink={0}>
+          <Button key={`${which}-down`} plain dimColor label=" ‹ " onPress={() => setLevel($, which, step(level, -1))} />
+          <Text bold wrap="truncate-end">{LEVEL_LABEL[level]}</Text>
+          <Button key={`${which}-up`} plain dimColor label=" › " onPress={() => setLevel($, which, step(level, 1))} />
+        </Box>
+      )
       return (
         <Box flexDirection="column">
         {rest}
-        <Box flexDirection="row" gap={1} alignItems="center">
-          <Text dimColor>Main</Text>
+        <Box flexDirection="row" gap={1} alignItems="center" height={1}>
+          <Text dimColor wrap="truncate-end">Main</Text>
           {levelButtons('main', main)}
           <Text dimColor>·</Text>
-          <Text dimColor>Subagents</Text>
+          <Text dimColor wrap="truncate-end">Subagents</Text>
           {levelButtons('helpers', helpers)}
           <Text dimColor>·</Text>
-          <Text bold>{auto ? now : labelOf(chatModel)}</Text>
-          <Text dimColor>· context</Text>
-          <Text color={(pct ?? 0) >= 70 ? 'warning' : undefined}>{pct ?? '?'}%</Text>
+          <Text bold wrap="truncate-end">{auto ? now : labelOf(chatModel)}</Text>
           <Text dimColor>·</Text>
           <Button key="auto" plain dimColor={!auto} label={auto ? 'Auto on' : 'Auto off'} onPress={() => setAuto($, !auto)} />
         </Box>

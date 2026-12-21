@@ -9,6 +9,7 @@ backdrop; there only the colours and style apply, if the terminal reads them.
 
 | Id | Name | Look | Sound set |
 | --- | --- | --- | --- |
+| `vestirix` | Vestirix | Graphite with a faint V mark, a dashed road running into an orange dot, and an orange light on a long road. Rounded corners. | A soft tick on send, chime when done, ask and error cues |
 | `crimson-forge` | Crimson Forge | Red-and-gold plate, a pulsing reactor core, HUD rings and a scan line. Near-square corners. | Reactor hum, charge-up on send, chime when done, ask and error cues |
 | `code-rain` | Code Rain | Green glyph columns falling down both edges of a black window. Mono replies, square corners. | Chime when done, a blip on send |
 | `neon-night` | Neon Night | A synthwave sun setting behind a moving magenta and cyan grid. | Chime when done |
@@ -23,6 +24,7 @@ engine's own time and token count are not on that row. A terminal only gets the 
 
 | Theme | Drawing | Words (a few) |
 | --- | --- | --- |
+| Vestirix | the V mark with its road moving into a pulsing orange dot | Fitting, Tailoring, Measuring |
 | Crimson Forge | a ring of coils turning around a pulsing core | Powering up, Charging up |
 | Code Rain | three glyph columns falling | Decoding, Compiling, Jacking in |
 | Neon Night | a three-bar equaliser | Cruising, Synthesizing |
@@ -69,5 +71,12 @@ refuses). The rules every scene keeps:
 
 ```
 hooks/register.tsx   themes (palette, sound, style), apply, the command, the Backdrop hook
-hooks/scenes.ts      the five SVG scenes and the fluid layout helpers (fluid, pin, stretched)
+hooks/scenes.ts      the SVG scenes, the spinners and the fluid layout helpers (fluid, pin, stretched)
+```
+
+## Install
+
+```
+/plugin marketplace add AadityaJatale/claude-mod
+/plugin install theme-studio@aadit-mods
 ```

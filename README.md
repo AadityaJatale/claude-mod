@@ -1,26 +1,27 @@
 # claude-mods
 
-Ten Claude Code mods. Everything runs from the mods' own files: no web requests, no update checks.
+Ten Claude Code mods. Everything runs from the mods' own files: no web requests, no update checks. Four of them make
+small model calls through Claude Code (Model & Effort, Prompt Shaper, Saved Corrections, Chat Handoff).
 
 | Mod | Command | What it does |
 | --- | --- | --- |
 | [Token Guard](plugins/token-guard) | `/token-guard`, `/token-guard-spend`, `/token-guard-overhead` | Cuts wasted tokens: blocks raw or binary file reads and repeat reads, trims long tool output, asks before dangerous commands, limits web searches, and reports where tokens went. |
 | [Model & Effort](plugins/effortless) | `/model-effort` | A Haiku judge picks the model and effort for each prompt and subagent, inside a Cheap, Balanced or Smart level. Uses a few extra Haiku calls. |
-| [Prompt Shaper](plugins/prompt-shaper) | `/prompt-shaper` | Turns a long, rambling prompt into a clear brief (goal, context, requirements, done when) before Claude reads it. |
-| [Progress Bars](plugins/progress-bars) | `/progress-bars` | Live progress bars above the prompt for Claude's multi-step work, with a line for each helper agent running. |
-| [Saved Corrections](plugins/saved-corrections) | `/corrections` | When you correct Claude, the correction becomes a short rule it follows in every later chat. |
-| [Chat Handoff](plugins/chat-handoff) | `/chat-handoff-refresh` | Moves a long chat to a fresh one, carried over by a handoff note. |
-| [Privacy Mask](plugins/privacy-mask) | `/privacy-mask` | Hides emails, phone numbers and money amounts on screen while you share your screen or record. |
+| [Prompt Shaper](plugins/prompt-shaper) | `/prompt-shaper` | For a prompt of 150 words or more: asks what is missing, then puts a clear brief in the prompt box for you to send. |
+| [Progress Bars](plugins/progress-bars) | `/progress-bars` | A live bar above the prompt for each prompt you send, with steps, time and tokens, and a line for each helper agent. |
+| [Saved Corrections](plugins/saved-corrections) | `/corrections` | When you correct Claude, it offers to save a short rule. Press Yes and Claude follows it in every later chat. |
+| [Chat Handoff](plugins/chat-handoff) | `/chat-handoff-refresh` | Sums up a long chat as a handoff prompt and puts it in the prompt box. Starts switched off. |
+| [Privacy Mask](plugins/privacy-mask) | `/privacy-mask` | Blurs emails, phone numbers and money amounts on screen while you share your screen or record. Starts switched off. |
 | [File Tree](plugins/filetree) | `/file-tree` | An IDE-style file tree with git status that shows which files Claude reads and writes. |
-| [Theme Studio](plugins/theme-studio) | `/theme-studio <name>` | Animated backdrops, colours, spinners and sounds for the desktop app: Crimson Forge, Code Rain, Neon Night, Deep Space, Paper Light. |
-| [Mod Panel](plugins/mod-panel) | `/mods` | Lists the mods that load and switches any of them off or on. |
+| [Theme Studio](plugins/theme-studio) | `/theme-studio <name>` | Animated backdrops, colours, spinners and sounds for the desktop app: Vestirix, Crimson Forge, Code Rain, Neon Night, Deep Space, Paper Light. |
+| [Mod Panel](plugins/mod-panel) | `/mods` | Switches any mod off or on and opens its settings, from the footer (↻ ⚙ ▤) or `/mods`. |
 
 ## Install
 
 Add this repo as a plugin marketplace, then install the mods you want:
 
 ```
-claude plugin marketplace add <your-github-name>/<repo>
+claude plugin marketplace add AadityaJatale/claude-mod
 claude plugin install token-guard@aadit-mods
 claude plugin install effortless@aadit-mods
 claude plugin install prompt-shaper@aadit-mods
@@ -39,13 +40,20 @@ after installing. Each mod's own README lists its commands and settings.
 To try the mods from a local clone instead:
 
 ```
-git clone https://github.com/<your-github-name>/<repo>
-claude plugin marketplace add ./<repo>
+git clone https://github.com/AadityaJatale/claude-mod
+claude plugin marketplace add ./claude-mod
 ```
 
 ## Requirements
 
 Claude Code with mod support (desktop app or terminal). File Tree needs `git` on the PATH for its git status.
+
+## Working on the mods
+
+Start with [CLAUDE.md](CLAUDE.md). The [docs](docs) folder covers [how the mods are built](docs/architecture.md),
+[each mod](docs/mods.md), [changing and releasing them](docs/development.md),
+[troubleshooting](docs/troubleshooting.md), [adding a theme](docs/themes.md) and
+[past decisions and open items](docs/decisions.md).
 
 ## Licence
 

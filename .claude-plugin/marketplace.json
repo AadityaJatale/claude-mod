@@ -22,7 +22,7 @@
     {
       "name": "prompt-shaper",
       "source": "./plugins/prompt-shaper",
-      "description": "Prompt Shaper: turns a long, rambling prompt into a clear brief before Claude reads it. Uses a Haiku call per long prompt.",
+      "description": "Prompt Shaper: for prompts of 150 words or more, asks what is missing and puts a clear brief in the prompt box. Uses up to two Haiku calls.",
       "category": "productivity"
     },
     {
@@ -34,13 +34,13 @@
     {
       "name": "saved-corrections",
       "source": "./plugins/saved-corrections",
-      "description": "Saved Corrections: your corrections become short rules Claude follows in every later chat. /corrections edits them.",
+      "description": "Saved Corrections: offers to save your corrections as short rules Claude follows in every later chat. /corrections edits them.",
       "category": "productivity"
     },
     {
       "name": "chat-handoff",
       "source": "./plugins/chat-handoff",
-      "description": "Chat Handoff: /chat-handoff-refresh moves a long chat to a fresh one, carried over by a handoff note.",
+      "description": "Chat Handoff: /chat-handoff-refresh puts a handoff prompt of this chat in the prompt box.",
       "category": "productivity"
     },
     {

@@ -50,7 +50,7 @@ characters, keeping the last 6 messages whole. If anything fails, Claude Code's 
 
 ## The band above the prompt (`ui.render` → `AbovePrompt`)
 
-One band shows: both levels, the model and effort in use now, the context gauge, and Auto on or off.
+One band shows: both levels, the model and effort in use now, and Auto on or off. It is one line high.
 
 ## Commands
 
@@ -70,4 +70,11 @@ load; it tells you to restart Claude Code.
 hooks/register.tsx        levels, judge, rules, compaction, band, command
 commands/model-effort.md  fallback text when the mod is not loaded
 types/index.d.ts          engine types
+```
+
+## Install
+
+```
+/plugin marketplace add AadityaJatale/claude-mod
+/plugin install effortless@aadit-mods
 ```

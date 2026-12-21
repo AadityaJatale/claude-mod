@@ -27,8 +27,6 @@ declare module 'claude-code' {
       helperLevel: Level
       pick: Pick | null
       isJudging: boolean
-      /** The context gauge: percent of the window in use, null before the first reading. */
-      contextPct: number | null
     }
   }
 }
