@@ -65,8 +65,9 @@ characters, keeping the last 6 messages whole. If anything fails, Claude Code's 
 
 ## The band above the prompt (`ui.render` → `AbovePrompt`)
 
-One band shows: both levels, the model and effort in use now, and Auto on or off. It is one line high. With
-Auto off it shows the app's own model and effort; the effort appears after the chat's first message.
+One slim line in small text: `Main Balanced  Subagents Balanced  Opus · high  Auto off`. Press a level to move it to
+the next one (Cheap, Balanced, Smart, then Cheap again); press Auto to switch it. The model always shows with its
+effort: with Auto off, the app's own, read from its settings until the first request.
 
 ## Commands
 

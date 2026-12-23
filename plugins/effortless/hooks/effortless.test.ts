@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { applyLevel, cacheSafe, delegateHint, EFFORTS, LADDER, LEVELS, MODELS, moveDownPays, needOf, parseVerdict, runsAt, sameWorkOn } from './register'
+import { applyLevel, cacheSafe, delegateHint, nextLevel, EFFORTS, LADDER, LEVELS, MODELS, moveDownPays, needOf, parseVerdict, runsAt, sameWorkOn } from './register'
 
 const opus = { model: 'opus' as const, id: 'claude-opus-5-6', effort: 'high' }
 const judged = { model: 'sonnet' as const, effort: 'low' as const, why: '', by: 'haiku' as const }
@@ -76,4 +76,10 @@ test('a cheaper model is used only when it costs no more with the caches as they
   // Haiku is cheap enough to start cold, until its price goes up past 100K tokens
   expect(moveDownPays('haiku', 'opus', 50_000, warmChat)).toBe(true)
   expect(moveDownPays('haiku', 'opus', 150_000, warmChat)).toBe(false)
+})
+
+test('a press on a level in the band moves to the next one, round to Cheap', () => {
+  expect(nextLevel('cheap')).toBe('balanced')
+  expect(nextLevel('balanced')).toBe('smart')
+  expect(nextLevel('smart')).toBe('cheap')
 })

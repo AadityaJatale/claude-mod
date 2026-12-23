@@ -17,8 +17,9 @@ import {
   INPUT_SCHEMA,
   mark,
   shortTitle,
+  pad,
+  fmtTokens,
   startPrompt,
-  stats,
   summary,
 } from './bars'
 import type { Bar, Change, Helper } from './bars'
@@ -238,13 +239,13 @@ export const register: Register = on => {
           const time = bar.startedAt === undefined ? '' : fmtElapsed(end - bar.startedAt)
           return (
             <Box key={bar.id} flexDirection="column">
-              <Box flexDirection="row" gap={1} alignItems="center" height={1}>
+              <Box flexDirection="row" gap={2} alignItems="center" height={1}>
                 <Text color={tone} bold>
                   {mark(bar)}
                 </Text>
                 <Box flexGrow={1} flexShrink={1} minWidth={6}>
                   <Text wrap="truncate-end" bold={bar.state === 'running'}>
-                    {shortTitle(bar.title)}
+                    {shortTitle(bar.title, 300)}
                   </Text>
                 </Box>
                 <Box flexDirection="row" flexShrink={0}>
@@ -254,9 +255,11 @@ export const register: Register = on => {
                     </Text>
                   ))}
                 </Box>
-                <Box flexShrink={0}>
-                  <Text color={tone} wrap="truncate-end">{stats(pct, time, bar.tokens)}</Text>
-                </Box>
+                {[pad(pct, 4), pad(time, 5), pad(bar.tokens ? fmtTokens(bar.tokens) : '', 5)].map((s, i) => (
+                  <Box key={`s-${i}`} flexShrink={0}>
+                    <Text color={i === 0 ? tone : undefined} dimColor={i > 0}>{s}</Text>
+                  </Box>
+                ))}
                 <Button key={`pb-x-${bar.id}`} plain dimColor label="✕" onPress={() => undefined} />
               </Box>
               {bar.note ? <Text dimColor wrap="truncate-end">{`  ${bar.note}`}</Text> : null}

@@ -315,8 +315,24 @@ async function refreshTokens($: EngineInterface) {
   }
 }
 
-function step(level: Level, by: number): Level {
-  return LEVELS[clampIndex(LEVELS.indexOf(level) + by, 0, LEVELS.length - 1)]!
+/** The level a press on the band moves to: the next one, and from Smart back to Cheap. */
+export const nextLevel = (level: Level): Level => LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length]!
+
+/** The effort the app is set to, from its settings, for the band before the first request of a session. */
+let effortAsked = false
+async function effortFromConfig($: EngineInterface) {
+  if (effortAsked) return
+  effortAsked = true
+  try {
+    const row = (await $.config.list()).find(r => /effort/i.test(r.key))
+    const v = typeof row?.value === 'string' ? row.value.toLowerCase() : ''
+    if ((EFFORTS as string[]).includes(v) && !(await read($, appEffort))) {
+      await update($, appEffort, () => v)
+      $.ui.invalidate('ui.render')
+    }
+  } catch {
+    // the band shows the model alone until the first request
+  }
 }
 
 const USAGE = '/model-effort main <level> | helpers <level> | auto on|off. Levels: cheap, balanced, smart.'
@@ -605,26 +621,28 @@ export const register: Register = on => {
       // what other mods draw beneath this band stays: dropping it would hide their bars
       const rest = await next(e)
       const now = auto && judging ? 'deciding…' : runLabel(runsAt(auto, p, { model: chatModel, id: chatModelId, effort }))
-      const levelButtons = (which: 'main' | 'helpers', level: Level) => (
-        <Box flexDirection="row" alignItems="center" flexShrink={0}>
-          <Button key={`${which}-down`} plain dimColor label=" ‹ " onPress={() => setLevel($, which, step(level, -1))} />
-          <Text bold wrap="truncate-end">{LEVEL_LABEL[level]}</Text>
-          <Button key={`${which}-up`} plain dimColor label=" › " onPress={() => setLevel($, which, step(level, 1))} />
+      if (!effort) void effortFromConfig($)
+      // One small button per level: a press moves to the next level (Cheap, Balanced, Smart, then Cheap again).
+      const level = (which: 'main' | 'helpers', name: string, value: Level) => (
+        <Box flexDirection="row" alignItems="center" gap={1} flexShrink={0}>
+          <Text dimColor size="footnote">{name}</Text>
+          <Button key={`${which}-level`} plain label={LEVEL_LABEL[value]} onPress={() => setLevel($, which, nextLevel(value))}>
+            <Text bold size="footnote">{LEVEL_LABEL[value]}</Text>
+          </Button>
         </Box>
       )
       return (
         <Box flexDirection="column">
         {rest}
-        <Box flexDirection="row" gap={1} alignItems="center" height={1}>
-          <Text dimColor wrap="truncate-end">Main</Text>
-          {levelButtons('main', main)}
-          <Text dimColor>·</Text>
-          <Text dimColor wrap="truncate-end">Subagents</Text>
-          {levelButtons('helpers', helpers)}
-          <Text dimColor>·</Text>
-          <Text bold wrap="truncate-end">{now}</Text>
-          <Text dimColor>·</Text>
-          <Button key="auto" plain dimColor={!auto} label={auto ? 'Auto on' : 'Auto off'} onPress={() => setAuto($, !auto)} />
+        <Box flexDirection="row" gap={2} alignItems="center" height={1}>
+          {level('main', 'Main', main)}
+          {level('helpers', 'Subagents', helpers)}
+          <Box flexShrink={1} minWidth={6}>
+            <Text bold size="footnote" wrap="truncate-end">{now}</Text>
+          </Box>
+          <Button key="auto" plain dimColor={!auto} label={auto ? 'Auto on' : 'Auto off'} onPress={() => setAuto($, !auto)}>
+            <Text size="footnote">{auto ? 'Auto on' : 'Auto off'}</Text>
+          </Button>
         </Box>
         </Box>
       )
