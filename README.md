@@ -1,7 +1,23 @@
 # claude-mods
 
-Ten Claude Code mods. Everything runs from the mods' own files: no web requests, no update checks. Four of them make
-small model calls through Claude Code (Model & Effort, Prompt Shaper, Saved Corrections, Chat Handoff).
+**Ten mods for Claude Code:** spend fewer tokens, see what Claude is doing, and make the app look the way you like.
+
+Install only the ones you want. Everything runs from the mods' own files: no web requests, no update checks. Four of
+them make small model calls through Claude Code (Model & Effort, Prompt Shaper, Saved Corrections, Chat Handoff).
+
+[Screenshots](#screenshots) · [Mods](#mods) · [Install](#install) · [Docs](#working-on-the-mods)
+
+## Screenshots
+
+**Mod Panel**: switch mods on and off from one side panel, with Model & Effort and Progress Bars above the prompt.
+
+![Claude Code with the Mod Panel open, the model and effort band and a progress bar](docs/images/mod-panel.jpg)
+
+**File Tree**: your project with git status, showing which files Claude reads and writes.
+
+![Claude Code with the File Tree pane open and two progress bars](docs/images/file-tree.jpg)
+
+## Mods
 
 | Mod | Command | What it does |
 | --- | --- | --- |
@@ -47,6 +63,9 @@ claude plugin marketplace add ./claude-mod
 ## Requirements
 
 Claude Code with mod support (desktop app or terminal). File Tree needs `git` on the PATH for its git status.
+
+If one of these mods helps you, a star helps other people find it. Bug reports and ideas are welcome in
+[issues](https://github.com/AadityaJatale/claude-mod/issues).
 
 ## Working on the mods
 

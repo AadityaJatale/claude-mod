@@ -71,6 +71,8 @@ claude plugin list
 Check that `plugin list` shows the new version, then run `/reload-plugins` in the chat, or press ↻ in the footer. Some
 changes only show in a new chat.
 
+Over a remote connection `/reload-plugins` is not available: restart the app, or open a new chat.
+
 If `plugin update` says the mod is already current, the version was not bumped or the push has not landed.
 
 ## Add a mod

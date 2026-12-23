@@ -28,13 +28,14 @@ output, asks before dangerous commands, limits web searches per prompt, and repo
 ## Model & Effort (`effortless`)
 
 A Haiku judge picks the model and effort for each prompt and subagent, inside a Cheap, Balanced or Smart level. It also
-writes compactions with Haiku and draws the band above the prompt. Based on effortless 1.72.0 by HeyCubit (MIT).
+writes compactions with Haiku and draws the band above the prompt. On a Cheap main chat, a hard job carries a note to
+hand its hardest parts to subagents. Based on effortless 1.72.0 by HeyCubit (MIT).
 
 - **Code:** one file, `hooks/register.tsx`. The model ids are in `MODELS` at the top; update them when new models come out,
   with `priceOf`, `CACHE_READ` and `cacheSafe`. Each level is a range of `LADDER`, the model and effort pairs from Haiku low to Opus max; every level uses more than
   one model, and none uses Fable.
 - **Stored:** `mainLevel`, `helperLevel`, `isAuto`, `pick`.
-- **Tests:** `hooks/effortless.test.ts` (the band, the levels and the cost rule).
+- **Tests:** `hooks/effortless.test.ts` (what the band shows, the levels, the delegate note and the cost rule).
 
 ## Prompt Shaper
 
@@ -47,7 +48,7 @@ It never sends anything itself.
 
 ## Progress Bars
 
-A bar for each prompt, with time, tokens and steps. It stays after the answer. Claude reports steps with the tool
+A one-line bar for each prompt, with time, tokens and steps. It stays after the answer. Claude reports steps with the tool
 `mcp__progress-bars__progress`, and each subagent gets its own row.
 
 - **Code:** `hooks/bars.ts` has the logic, the tool's schema and the guide added to the system prompt.

@@ -31,7 +31,17 @@ starts at 150 words so ordinary prompts are left alone.
 **Privacy Mask and Chat Handoff start off.** They change the screen in ways not everyone wants. The user switches them on.
 
 **Model & Effort's band is slim.** The context percentage was removed in 2.2.0 at the owner's request, and the band is held
-to one line so it takes little room above the prompt. Do not add the percentage back.
+to one line so it takes little room above the prompt. Do not add the percentage back. Since 2.3.1 the text is small and
+each level is one button that cycles (no `‹ ›` arrows, no `·` separators), because the desktop draws every Button as a
+full-size native button. The model always shows with its effort.
+
+**A hard job on a Cheap main chat goes to subagents.** The owner asked for this in 2.3.0: the main chat stays cheap and
+subagents, usually on Balanced, do the hard parts. It is a note the model reads (`delegateHint`), so the model may
+still not delegate.
+
+**Bars above the prompt are one line each, using the full width.** The owner uses small windows. A progress bar's title
+fills the free space and is cut where the row ends (a fixed 28-character cut in 1.2.5 left empty space), and the
+figures sit in even columns. Keep new rows one line high with no spare spacing.
 
 **Model & Effort never picks Fable.** The owner asked for this in 2.3.0. Older model versions are left out too, as
 they cost as much as the current ones or more per token (pricing page, December 2026).
@@ -57,11 +67,14 @@ Not yet confirmed in the running app (tests or validation pass):
 - Chat Handoff's bar appearing and disappearing with its switch.
 - Mod Panel's ▤ button and Files page.
 - The Vestirix theme's backdrop and spinner.
-- The height of Model & Effort's slimmer band (2.2.0), and the effort shown in it (2.2.1).
+- Model & Effort 2.3.1: the band's height, and the effort showing right after a reload.
+- Whether the main model really delegates when it gets the note on a Cheap main chat.
+- Progress Bars 1.2.6 and Saved Corrections 1.2.1 rows in a narrow window.
+- Whether Sonnet 5.6 (`claude-sonnet-5-6`) answers in this account.
 
 Known gaps:
 
-- File Tree and Theme Studio have no tests; Model & Effort's cover its band, levels and cost rule, not its hooks.
+- File Tree and Theme Studio have no tests; Model & Effort's cover its levels, cost rule, hint and what the band shows, not its hooks or drawing.
 - The Switchboard says "Every mod is on until you switch it off", which is not true of Privacy Mask and Chat Handoff.
 - Token Guard's validation shows type warnings.
 

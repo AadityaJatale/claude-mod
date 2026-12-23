@@ -64,9 +64,9 @@ There is no call that opens a separate chat. `$.session.load` replaces the curre
 Handoff. Each calls `next(e)` and stacks its own row with the result, so none hides another. Chat Handoff and Saved
 Corrections draw nothing extra while the app shows a survey (`e.props.hasSurvey`).
 
-**Prompt Shaper and the effort judge** both hook `prompt.submit`. The judge calls `next(e)` first and judges the text
-that comes back, so it works in either load order. When the shaper puts a brief in the box it drops the prompt, and the
-judge skips it.
+**Prompt Shaper and the effort judge** both hook `prompt.submit`. The judge reads the prompt before calling `next(e)`,
+so it can attach a note the model reads (`context`). The shaper either passes a prompt on unchanged or drops it (the
+brief goes in the box); the judge applies its pick only when the prompt was not dropped, so either load order works.
 
 **Mod Panel** depends on the others only by name. Its `hooks/catalog.ts` lists each mod's title, summary, commands and
 Configure buttons, and those buttons run the mod's own commands. A mod's settings stay in that mod.
