@@ -100,12 +100,14 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         {rest}
-        <Box flexDirection="row" gap={2}>
-          <Text color="#f59e0b">💡 Save this as a rule?</Text>
-          <Box flexShrink={1}>
+        <Box flexDirection="row" gap={1} alignItems="center" height={1}>
+          <Box flexShrink={0}>
+            <Text color="#f59e0b" wrap="truncate-end">💡 Save rule?</Text>
+          </Box>
+          <Box flexGrow={1} flexShrink={1} minWidth={6}>
             <Text wrap="truncate-end">{offer.rule}</Text>
           </Box>
-          <Button key="sc-save" plain label="Yes, save" onPress={() => undefined} />
+          <Button key="sc-save" plain label="Save" onPress={() => undefined} />
           <Button key="sc-skip" plain dimColor label="No" onPress={() => undefined} />
         </Box>
       </Box>

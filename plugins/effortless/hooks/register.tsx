@@ -15,10 +15,11 @@ import type { Effort, ModelKey, Pick } from '../types'
 // Moving to a fresh chat lives in the chat-handoff mod, the subagent view in progress-bars.
 // Based on effortless 1.72.0 by HeyCubit (MIT).
 
+// Fable is here only so a chat the person put on it is recognised: no level may pick it (LEVEL_RULES).
 export const MODELS: { key: ModelKey; label: string; id: string }[] = [
   { key: 'haiku', label: 'Haiku', id: 'claude-haiku-5-5' },
-  { key: 'sonnet', label: 'Sonnet', id: 'claude-sonnet-5-5' },
-  { key: 'opus', label: 'Opus', id: 'claude-opus-5-5' },
+  { key: 'sonnet', label: 'Sonnet', id: 'claude-sonnet-5-6' },
+  { key: 'opus', label: 'Opus', id: 'claude-opus-5-6' },
   { key: 'fable', label: 'Fable', id: 'claude-fable-5-2' },
 ]
 const RANK: ModelKey[] = MODELS.map(m => m.key)
@@ -31,13 +32,54 @@ export const LEVELS = ['cheap', 'balanced', 'smart'] as const
 export type Level = (typeof LEVELS)[number]
 const LEVEL_LABEL: Record<Level, string> = { cheap: 'Cheap', balanced: 'Balanced', smart: 'Smart' }
 /**
- * What each level allows. min/max: the models it may use. shift: moves every effort a step. tip: moves only close
- * calls (the judge was unsure) a step, the original slider's rule.
+ * Every model and effort pair worth running, from the least work it can do to the most. Each rung is the cheapest
+ * pair for that much work: Opus at medium does about what Sonnet does at high, so that job goes to Sonnet, while a
+ * job beyond Sonnet at high goes to Opus at high rather than Sonnet at xhigh. Haiku stops at high (its xhigh and max
+ * are for jobs Sonnet does better). Older models are left out: each costs as much per token as the current one or
+ * more (list prices, December 2026).
  */
-export const LEVEL_RULES: Record<Level, { min: ModelKey; max: ModelKey; shift: number; tip: number }> = {
-  cheap: { min: 'haiku', max: 'sonnet', shift: 0, tip: -1 },
-  balanced: { min: 'sonnet', max: 'opus', shift: 0, tip: 0 },
-  smart: { min: 'opus', max: 'fable', shift: 0, tip: 1 },
+export const LADDER: { model: ModelKey; effort: Effort }[] = [
+  { model: 'haiku', effort: 'low' },
+  { model: 'haiku', effort: 'medium' },
+  { model: 'haiku', effort: 'high' },
+  { model: 'sonnet', effort: 'low' },
+  { model: 'sonnet', effort: 'medium' },
+  { model: 'sonnet', effort: 'high' },
+  { model: 'opus', effort: 'high' },
+  { model: 'opus', effort: 'xhigh' },
+  { model: 'opus', effort: 'max' },
+]
+/** How much work a verdict asks for, as a rung: one effort step on a stronger model counts as one more. */
+const BASE: Record<ModelKey, number> = { haiku: 0, sonnet: 3, opus: 4, fable: 5 }
+export const needOf = (model: ModelKey, effort: Effort) => BASE[model] + EFFORTS.indexOf(effort)
+/**
+ * When a job is bigger than the main chat's level lets it run, but the subagents' level gives it a stronger model, the
+ * note the main model reads beside the prompt: hand the hard parts to subagents. Nothing otherwise.
+ */
+export function delegateHint(v: { model: ModelKey; effort: Effort; sure?: number }, main: Level, helpers: Level): string | undefined {
+  const here = applyLevel(v, main)
+  const there = applyLevel(v, helpers, 'medium')
+  if (needOf(v.model, v.effort) <= LEVEL_RULES[main].max || RANK.indexOf(there.model) <= RANK.indexOf(here.model)) return undefined
+  return `[Model & Effort: this task is harder than the main chat's ${LEVEL_LABEL[main]} level runs well (${here.model} at ${here.effort}). Hand its hardest parts (deep analysis, tricky debugging, design, careful review) to subagents with the Agent tool: they run at the ${LEVEL_LABEL[helpers]} level, on ${there.model} at ${there.effort}. Give each a complete brief, and keep the simple steps and the final answer here.]`
+}
+
+/** The same job moved to another model: the effort that does that much work there (Sonnet high is Opus medium). */
+export function sameWorkOn(to: ModelKey, from: ModelKey, effort: Effort): { model: ModelKey; effort: Effort } {
+  const e = Math.max(0, Math.min(EFFORTS.length - 1, needOf(from, effort) - BASE[to]))
+  return { model: to, effort: EFFORTS[e]! }
+}
+
+/**
+ * What each level allows. min/max: the rungs of LADDER it may use. shift: moves every job a rung. tip: moves only
+ * close calls (the judge was unsure) a rung, the original slider's rule.
+ */
+export const LEVEL_RULES: Record<Level, { min: number; max: number; shift: number; tip: number }> = {
+  // Haiku low up to Sonnet high; a harder job gets Sonnet with more effort
+  cheap: { min: 0, max: 5, shift: 0, tip: -1 },
+  // every rung: each job gets the cheapest pair that does it
+  balanced: { min: 0, max: LADDER.length - 1, shift: 0, tip: 0 },
+  // Sonnet low and up, and every job one rung stronger
+  smart: { min: 3, max: LADDER.length - 1, shift: 1, tip: 0 },
 }
 const isLevel = (v: unknown): v is Level => typeof v === 'string' && (LEVELS as readonly string[]).includes(v)
 /** A stored level, including the five-level names saved before 2.1.0. */
@@ -46,24 +88,19 @@ const asLevel = (v: unknown): Level | undefined => (isLevel(v) ? v : typeof v ==
 
 const clampIndex = (i: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, i))
 
-/** A close call (sure under the bar) moves one step toward the tip; a sure verdict stays. */
-export function tipped(effort: Effort, sure: number | undefined, tip: number): Effort {
-  if (!tip || sure === undefined || sure >= 0.65) return effort
-  return EFFORTS[clampIndex(EFFORTS.indexOf(effort) + Math.sign(tip), 0, EFFORTS.length - 1)]!
-}
-
 /**
- * The judge's verdict under a level: the model kept inside the level's range, the effort leaned by it. A model moved
- * up a step needs one step less effort for the same job (Opus at medium does about what Sonnet does at high), and one
- * moved down one step more. Never below `floor`.
+ * The judge's verdict under a level: the work it asks for, leaned by the level, then the rung of LADDER for it inside
+ * the level's range. A job above the range runs on the top rung's model with one more effort step per rung it is
+ * short. Never below `floor`, and Haiku never above high.
  */
 export function applyLevel(v: { model: ModelKey; effort: Effort; sure?: number }, level: Level, floor: Effort = 'low'): { model: ModelKey; effort: Effort } {
   const r = LEVEL_RULES[level]
-  const want = RANK.indexOf(v.model)
-  const got = clampIndex(want, RANK.indexOf(r.min), RANK.indexOf(r.max))
-  let e = EFFORTS.indexOf(tipped(v.effort, v.sure, r.tip)) + r.shift - (got - want)
-  e = clampIndex(e, EFFORTS.indexOf(floor), EFFORTS.length - 1)
-  return { model: RANK[got]!, effort: EFFORTS[e]! }
+  const unsure = r.tip !== 0 && v.sure !== undefined && v.sure < 0.65
+  const need = needOf(v.model, v.effort) + r.shift + (unsure ? Math.sign(r.tip) : 0)
+  const rung = LADDER[clampIndex(need, r.min, r.max)]!
+  const e = EFFORTS.indexOf(rung.effort) + Math.max(0, need - r.max)
+  const top = rung.model === 'haiku' ? EFFORTS.indexOf('high') : EFFORTS.length - 1
+  return { model: rung.model, effort: EFFORTS[clampIndex(e, EFFORTS.indexOf(floor), top)]! }
 }
 
 // ---- The judge (prompt and rules from effortless 1.72.0) ----
@@ -71,14 +108,13 @@ export function applyLevel(v: { model: ModelKey; effort: Effort; sure?: number }
 const JUDGE_SYSTEM = `You choose which Claude model and reasoning effort an agentic assistant (it reads files, runs tools and edits things, not only code) should use for the user's next message. Pick the cheapest pair that will still do the job well.
 
 Models, cheapest first:
-- haiku: quick questions, lookups, renames, small edits in one or two files, summaries, chit-chat. It can read files and run tools; pick it for any small, well-defined job.
+- haiku: quick questions, lookups, renames, small edits in one or two files, summaries, chit-chat. It can read files and run tools; pick it for any small, well-defined job; at high it also handles a longer job of that kind.
 - sonnet: normal coding, edits across a few files, explanations, writing.
-- opus: hard debugging, architecture, large refactors, careful reviews.
-- fable: the hardest long-horizon or research-level work.
+- opus: hard debugging, architecture, large refactors, careful reviews, the hardest long or research-level work.
 
 Effort: low for quick answers, medium for normal work, high for hard problems, xhigh or max only for very hard ones.
 
-Effort is relative to the model in use ("Current" names it): a stronger model needs less effort for the same job. Opus at medium does about what Sonnet does at high, and Fable is stronger again. So for one and the same task pick one step lower on Opus than on Sonnet, and lower still on Fable; on Sonnet, go one step higher for hard work than you would on Opus.
+Effort is relative to the model in use ("Current" names it): a stronger model needs less effort for the same job. Opus at medium does about what Sonnet does at high. So for one and the same task pick one step lower on Opus than on Sonnet; on Sonnet, go one step higher for hard work than you would on Opus.
 
 Judge the SCOPE and the amount of work, not whether it is code. A short message can ask for a lot: "go through my whole drive and clean it up", "review the entire repo", "migrate everything" are big, multi-step, tool-heavy jobs where mistakes are costly: never low, usually high. Low is only for answers that need no tools and no planning.
 
@@ -90,7 +126,7 @@ If the person asks for deep thought ("think hard", "ultrathink", "be thorough"),
 
 If the message is a short follow-up to ongoing work ("yes", "go", "ok", "continue", or the same in any language), keep the current pair.
 
-Reply with JSON only: {"model":"haiku|sonnet|opus|fable","effort":"low|medium|high|xhigh|max","sure":0.0-1.0 how sure you are of the effort,"why":"at most 6 words, in the user's language"}`
+Reply with JSON only: {"model":"haiku|sonnet|opus","effort":"low|medium|high|xhigh|max","sure":0.0-1.0 how sure you are of the effort,"why":"at most 6 words, in the user's language"}`
 
 /** Reads `{ model, effort, why, sure }` out of a reply, or nothing when it holds none. */
 export function parseVerdict(text: string): { model: ModelKey; effort: Effort; why: string; sure?: number } | undefined {
@@ -191,9 +227,13 @@ const helperLevel = atom({ plugin: 'effortless', key: 'helperLevel' } as const, 
 /** The main chat's pick: the model and effort its next requests run at. */
 const pick = atom({ plugin: 'effortless', key: 'pick' } as const, null as Pick | null)
 const isJudging = atom({ plugin: 'effortless', key: 'isJudging' } as const, false)
+/** The effort the app itself sends, for the band: what runs while Auto is off. Null before the first request. */
+const appEffort = atom({ plugin: 'effortless', key: 'appEffort' } as const, null as string | null)
 
 /** The chat's own model, as the app runs it. */
 let chatModel: ModelKey = 'sonnet'
+/** Its full id, for cacheSafe. */
+let chatModelId = ''
 /** How big the chat is, for moveDownPays. */
 let chatTokens = 0
 /** The effort the app last sent; a change the mod did not make is the person's own pick. */
@@ -214,18 +254,37 @@ const keyOf = (id: string): ModelKey | undefined => MODELS.find(m => id.includes
 const idOf = (key: ModelKey) => MODELS.find(m => m.key === key)!.id
 const labelOf = (key: ModelKey) => MODELS.find(m => m.key === key)!.label
 /** Effort can change per request without rewriting the cache only on these models. */
-export const cacheSafe = (modelId: string) => /(opus|sonnet)-5-5/.test(modelId)
+export const cacheSafe = (modelId: string) => /(opus|sonnet)-5-[56]/.test(modelId)
 
-/** What one input token costs, in Sonnet's price (effortless 1.72.0's measured ratios). */
-const PRICE: Record<ModelKey, number> = { haiku: 1 / 3, sonnet: 1, opus: 2, fable: 5 }
+/** The model and effort the next request really runs at, as turn.step sends it. */
+export function runsAt(auto: boolean, p: Pick | null, chat: { model: ModelKey; id: string; effort: string | null }): { model: ModelKey; effort: string | null } {
+  if (!auto || !p || p.by === 'manual') return { model: chat.model, effort: chat.effort }
+  if (p.model === chat.model && !cacheSafe(chat.id)) return { model: chat.model, effort: chat.effort }
+  return { model: p.model, effort: p.effort }
+}
+const runLabel = (r: { model: ModelKey; effort: string | null }) => `${labelOf(r.model)}${r.effort ? ` · ${r.effort}` : ''}`
+
+/** Keeps the chat's model in step with the id the app gives. */
+function noteModel(id: string) {
+  const key = keyOf(id)
+  if (!key) return
+  chatModel = key
+  chatModelId = id
+}
+
+/** What one input token costs, in Sonnet's price (list prices, December 2026). Haiku costs five times more past 100K. */
+const priceOf = (k: ModelKey, contextTokens: number) => ({ haiku: contextTokens > 100_000 ? 0.25 : 0.05, sonnet: 1, opus: 2, fable: 4 })[k]
+/** What reading a token from a warm cache costs, as a share of the model's input price. */
+const CACHE_READ: Record<ModelKey, number> = { haiku: 0.1, sonnet: 0.05, opus: 0.05, fable: 0.025 }
 /**
  * Whether moving one prompt to a cheaper model pays: a model with a cold cache must first write the whole chat
- * (twice the input price on the 1-hour cache), a warm one reads it (a tenth). A move up is for quality and always goes.
+ * (twice the input price on the 1-hour cache), a warm one reads it (CACHE_READ). On a tie the cheaper model wins, as its answer costs less too. A move up is for
+ * quality and always goes.
  */
 export function moveDownPays(to: ModelKey, from: ModelKey, contextTokens: number, warm: { to: boolean; from: boolean }): boolean {
   if (!(contextTokens > 0)) return true
-  const cost = (k: ModelKey, isWarm: boolean) => contextTokens * PRICE[k] * (isWarm ? 0.1 : 2)
-  return cost(to, warm.to) < cost(from, warm.from)
+  const cost = (k: ModelKey, isWarm: boolean) => contextTokens * priceOf(k, contextTokens) * (isWarm ? CACHE_READ[k] : 2)
+  return cost(to, warm.to) <= cost(from, warm.from)
 }
 
 async function setLevel($: EngineInterface, which: 'main' | 'helpers', level: Level) {
@@ -263,8 +322,8 @@ function step(level: Level, by: number): Level {
 const USAGE = '/model-effort main <level> | helpers <level> | auto on|off. Levels: cheap, balanced, smart.'
 
 async function statusText($: EngineInterface): Promise<string> {
-  const [auto, main, helpers, p] = await Promise.all([read($, isAuto), read($, mainLevel), read($, helperLevel), read($, pick)])
-  const now = p ? `${labelOf(p.model)} at ${p.effort}${p.why ? ` (${p.why})` : ''}` : `${labelOf(chatModel)}, not judged yet`
+  const [auto, main, helpers, p, effort] = await Promise.all([read($, isAuto), read($, mainLevel), read($, helperLevel), read($, pick), read($, appEffort)])
+  const now = `${runLabel(runsAt(auto, p, { model: chatModel, id: chatModelId, effort }))}${!auto ? '' : p?.why ? ` (${p.why})` : p ? '' : ', not judged yet'}`
   return [
     `effortless: Auto ${auto ? 'on' : 'off'}. Main chat: ${LEVEL_LABEL[main]}. Subagents: ${LEVEL_LABEL[helpers]}.`,
     `Now: ${now}. Chat model: ${labelOf(chatModel)}.`,
@@ -344,7 +403,7 @@ export const register: Register = on => {
       asLevel(helpers) ? update($, helperLevel, () => asLevel(helpers)!) : null,
     ])
     void $.command.register({ name: 'model-effort', description: 'effortless: main and subagent level (cheap, balanced or smart), Auto on or off', argumentHint: 'main <level> | helpers <level> | auto on|off' }).catch(() => undefined)
-    void $.session.model().then(id => { chatModel = keyOf(id) ?? chatModel }).catch(() => undefined)
+    void $.session.model().then(id => { noteModel(id); $.ui.invalidate('ui.render') }).catch(() => undefined)
     void refreshTokens($)
     return next(e)
   })
@@ -385,64 +444,75 @@ export const register: Register = on => {
     return { text: await statusText($) }
   })
 
-  // The shaper (prompt-shaper) runs first: this hook passes the prompt on and judges
-  // the text that came back. A prompt the shaper dropped (it went back to the box as a brief) is not judged; the
-  // brief is, when it is sent. So the order holds whichever of the two mods the engine calls first.
+  // The judge reads the prompt before it goes on, so a hint to delegate can travel with it. Prompt Shaper either
+  // passes a prompt on as it is or drops it (it went back to the box as a brief): a dropped prompt's pick is not
+  // applied, and the brief is judged when it is sent. So the order holds whichever of the two mods the engine calls first.
   on('prompt.submit', async ($, e, next) => {
-    const result = await next(e)
+    let apply: (() => Promise<void>) | undefined
+    let hint: string | undefined
     try {
-      if (result.drop !== undefined) return result
       const byPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge' || e.origin.kind === 'sdk'
-      const text = result.text ?? e.text
-      if (!byPerson || text.trim().startsWith('/') || !(await read($, isAuto))) return result
-      chatModel = keyOf(await $.session.model().catch(() => '')) ?? chatModel
+      const text = e.text
+      if (!byPerson || text.trim().startsWith('/') || !(await read($, isAuto))) return next(e)
+      noteModel(await $.session.model().catch(() => ''))
+      // the model a prompt goes back to: the chat's own, but never Fable
+      const home: ModelKey = chatModel === 'fable' ? 'opus' : chatModel
       const level = await read($, mainLevel)
       const before = await read($, pick)
       const midTurn = e.turnId !== undefined && before !== null
 
-      // "max effort", "effort: low": the person said it, so it runs on the chat's model, no judge.
+      // "max effort", "effort: low": the person said it, so it runs on the chat's model (never Fable), no judge.
       const named = namedEffort(text)
       if (named) {
-        await choose($, { model: chatModel, effort: named, why: 'you asked for it', by: 'named' })
-        return result
-      }
-      // "go", "ok", "yes" between steps keep the pick; an answer to a question goes to the judge.
-      if (before && !e.attachments?.length && isFollowUp(text) && !endsOnQuestion(contextFrom(await $.session.messages().catch(() => [])))) return result
-
+        apply = () => choose($, { model: home, effort: named, why: 'you asked for it', by: 'named' })
+      } else if (before && before.model !== 'fable' && !e.attachments?.length && isFollowUp(text) && !endsOnQuestion(contextFrom(await $.session.messages().catch(() => [])))) {
+        // "go", "ok", "yes" between steps keep the pick; an answer to a question goes to the judge.
+      } else {
       await update($, isJudging, () => true)
       $.ui.invalidate('ui.render')
       const shown = midTurn ? `${text}\n\n[Sent while the assistant was still working at ${before!.effort} effort. If it steers that task, keep it.]` : text
-      const verdict = await judge($, shown, before ?? { model: chatModel, effort: 'medium', why: '', by: 'manual' }, true)
+      const verdict = await judge($, shown, before ?? { model: home, effort: 'medium', why: '', by: 'manual' }, true)
       lastJudged = text.trim().replace(/\s+/g, ' ').slice(0, 60)
-      if (!verdict) return result
+      if (verdict) {
+      hint = delegateHint(verdict, level, await read($, helperLevel))
       let { model, effort } = applyLevel(verdict, level)
       // A retry after a cheaper answer stays on the chat's model for a few prompts.
-      if (before && RANK.indexOf(before.model) < RANK.indexOf(chatModel) && looksLikeRedo(text)) stayUp = REDO_STAY_PROMPTS
-      if (stayUp > 0 && RANK.indexOf(model) < RANK.indexOf(chatModel)) {
+      if (before && RANK.indexOf(before.model) < RANK.indexOf(home) && looksLikeRedo(text)) stayUp = REDO_STAY_PROMPTS
+      if (stayUp > 0 && RANK.indexOf(model) < RANK.indexOf(home)) {
         stayUp--
-        model = chatModel
+        ;({ model, effort } = sameWorkOn(home, model, effort))
       }
       // Down to a cheaper model only when it pays with the caches as they are.
       const now = Date.now()
-      if (RANK.indexOf(model) < RANK.indexOf(chatModel) && !moveDownPays(model, chatModel, chatTokens, { to: (warmUntil[model] ?? 0) > now, from: (warmUntil[chatModel] ?? 0) > now })) {
-        model = chatModel
+      if (RANK.indexOf(model) < RANK.indexOf(home) && !moveDownPays(model, home, chatTokens, { to: (warmUntil[model] ?? 0) > now, from: (warmUntil[home] ?? 0) > now })) {
+        ;({ model, effort } = sameWorkOn(home, model, effort))
       }
       const applied: Pick = { model, effort, why: verdict.why, by: 'haiku', ...(verdict.sure !== undefined ? { sure: verdict.sure } : {}) }
       // Mid-turn, a lower pick would cut the running task short: it waits for the turn to end.
-      if (midTurn && before && EFFORTS.indexOf(effort) < EFFORTS.indexOf(before.effort)) heldPick = applied
-      else await choose($, applied)
+      apply = async () => {
+        if (midTurn && before && EFFORTS.indexOf(effort) < EFFORTS.indexOf(before.effort)) heldPick = applied
+        else await choose($, applied)
+      }
+      }
+      }
     } catch {
       // The judge never blocks a prompt.
     } finally {
-      await update($, isJudging, () => false)
+      await update($, isJudging, () => false).catch(() => undefined)
       $.ui.invalidate('ui.render')
+    }
+    const result = await next(hint ? { ...e, context: [...(e.context ?? []), hint] } : e)
+    try {
+      if (result.drop === undefined && apply) await apply()
+    } catch {
+      // The pick stays as it was.
     }
     return result
   })
 
   on('classic.PostModelSwitch', async ($, e, next) => {
     const result = await next(e)
-    chatModel = keyOf(e.to_model) ?? chatModel
+    noteModel(e.to_model)
     $.ui.invalidate('ui.render')
     return result
   })
@@ -495,14 +565,20 @@ export const register: Register = on => {
             effort = match.effort
           }
         }
-        if (effort && typeof e.effort === 'string' && keyOf(e.model) !== 'haiku') return yield* send({ ...e, effort })
+        // Haiku 5.5 takes an effort too; the older Haiku keeps the app's.
+        if (effort && typeof e.effort === 'string' && !/haiku-4/.test(e.model)) return yield* send({ ...e, effort })
         return yield* send(e)
       }
-      chatModel = keyOf(e.model) ?? chatModel
+      noteModel(e.model)
       // An effort the mod did not send is the person's own pick in the app: it wins and Auto goes off.
       if (typeof e.effort === 'string') {
         const changed = engineEffort !== undefined && e.effort !== engineEffort
         engineEffort = e.effort
+        const sent = e.effort
+        if ((await read($, appEffort)) !== sent) {
+          await update($, appEffort, () => sent)
+          $.ui.invalidate('ui.render')
+        }
         if (changed && (await read($, isAuto))) {
           await setAuto($, false)
           $.ui.toast('effortless: you set the effort yourself, so Auto is off. Turn it on in the band or with /model-effort auto on.')
@@ -525,10 +601,10 @@ export const register: Register = on => {
     try {
       if (e.props.hasSurvey) return next(e)
       const { Box, Text, Button } = $.ui.resolve(e)
-      const [auto, main, helpers, p, judging] = await Promise.all([read($, isAuto), read($, mainLevel), read($, helperLevel), read($, pick), read($, isJudging)])
+      const [auto, main, helpers, p, judging, effort] = await Promise.all([read($, isAuto), read($, mainLevel), read($, helperLevel), read($, pick), read($, isJudging), read($, appEffort)])
       // what other mods draw beneath this band stays: dropping it would hide their bars
       const rest = await next(e)
-      const now = judging ? 'deciding…' : p ? `${labelOf(p.model)} · ${p.effort}` : labelOf(chatModel)
+      const now = auto && judging ? 'deciding…' : runLabel(runsAt(auto, p, { model: chatModel, id: chatModelId, effort }))
       const levelButtons = (which: 'main' | 'helpers', level: Level) => (
         <Box flexDirection="row" alignItems="center" flexShrink={0}>
           <Button key={`${which}-down`} plain dimColor label=" ‹ " onPress={() => setLevel($, which, step(level, -1))} />
@@ -546,7 +622,7 @@ export const register: Register = on => {
           <Text dimColor wrap="truncate-end">Subagents</Text>
           {levelButtons('helpers', helpers)}
           <Text dimColor>·</Text>
-          <Text bold wrap="truncate-end">{auto ? now : labelOf(chatModel)}</Text>
+          <Text bold wrap="truncate-end">{now}</Text>
           <Text dimColor>·</Text>
           <Button key="auto" plain dimColor={!auto} label={auto ? 'Auto on' : 'Auto off'} onPress={() => setAuto($, !auto)} />
         </Box>

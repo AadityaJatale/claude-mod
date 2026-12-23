@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { advanceOnStep, advanceOnTool, apply, cells, startPrompt } from './bars'
+import { advanceOnStep, advanceOnTool, apply, cells, fmtElapsed, shortTitle, startPrompt, stats } from './bars'
 import type { Bar } from './bars'
 
 test('a bar is created, moved on and finished', async () => {
@@ -74,4 +74,13 @@ test('a prompt bar moves through sent, thinking, working and replying', async ()
   expect(cells(tool[0]!)).toEqual(['done', 'done', 'active', 'pending'])
   const replying = advanceOnStep(tool)
   expect(cells(replying[0]!)).toEqual(['done', 'done', 'done', 'active'])
+})
+
+test('a bar stays one short line in a narrow window', () => {
+  expect(shortTitle('What I want is to use the Claude other models with the different effort level')).toBe('What I want is to use the C…')
+  expect(shortTitle('Short one')).toBe('Short one')
+  expect(fmtElapsed(223_000)).toBe('3m43s')
+  expect(fmtElapsed(37_000)).toBe('37s')
+  expect(stats('100%', '3m43s', 2_500_000)).toBe('100% 3m43s 2.5M')
+  expect(stats('', '5s', undefined)).toBe('5s')
 })

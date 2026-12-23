@@ -1,6 +1,6 @@
 {
   "name": "effortless",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "A Haiku judge picks the model and effort for each prompt and each subagent, inside a Cheap, Balanced or Smart level set separately for the main chat and for subagents. Haiku writes compactions. One band shows both levels, what runs now and Auto.",
   "author": {
     "name": "Aaditya"

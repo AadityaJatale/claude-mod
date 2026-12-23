@@ -2,7 +2,7 @@
 
 Stops you from correcting Claude about the same thing twice. When a message reads like a correction or a standing
 preference ("don't use npm here, use pnpm", "from now on write the test first"), a small, fast model turns it into
-one short rule in the background, and a bar above the prompt asks "Save this as a rule?". Press **Yes, save** and the
+one short rule in the background, and a bar above the prompt asks "Save rule?". Press **Save** and the
 rule is added to the system prompt of every later chat, so Claude follows it without being told again. Press **No** and
 nothing is kept.
 
@@ -17,7 +17,7 @@ on, and the like) are checked, and the small model answers NONE when the message
 | `/corrections add <rule>` | Saves a rule you write yourself. |
 | `/corrections remove <n>` | Removes rule number n. |
 | `/corrections clear` | Removes every rule. |
-| `/corrections auto on` / `off` | Turns the "Save this as a rule?" bar on or off. A rule is saved only when you press Yes. |
+| `/corrections auto on` / `off` | Turns the "Save rule?" bar on or off. A rule is saved only when you press Save. |
 
 Up to 50 rules are kept; the oldest goes first.
 

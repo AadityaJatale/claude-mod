@@ -30,9 +30,11 @@ output, asks before dangerous commands, limits web searches per prompt, and repo
 A Haiku judge picks the model and effort for each prompt and subagent, inside a Cheap, Balanced or Smart level. It also
 writes compactions with Haiku and draws the band above the prompt. Based on effortless 1.72.0 by HeyCubit (MIT).
 
-- **Code:** one file, `hooks/register.tsx`. The model ids are in `MODELS` at the top; update them when new models come out.
+- **Code:** one file, `hooks/register.tsx`. The model ids are in `MODELS` at the top; update them when new models come out,
+  with `priceOf`, `CACHE_READ` and `cacheSafe`. Each level is a range of `LADDER`, the model and effort pairs from Haiku low to Opus max; every level uses more than
+  one model, and none uses Fable.
 - **Stored:** `mainLevel`, `helperLevel`, `isAuto`, `pick`.
-- **Tests:** none.
+- **Tests:** `hooks/effortless.test.ts` (the band, the levels and the cost rule).
 
 ## Prompt Shaper
 
@@ -54,8 +56,8 @@ A bar for each prompt, with time, tokens and steps. It stays after the answer. C
 
 ## Saved Corrections
 
-When a message reads like a correction, Haiku turns it into a short rule and a bar asks "Save this as a rule?". Only
-**Yes, save** keeps it. Saved rules go into the system prompt of every chat.
+When a message reads like a correction, Haiku turns it into a short rule and a bar asks "Save rule?". Only
+**Save** keeps it. Saved rules go into the system prompt of every chat.
 
 - **Code:** `hooks/rules.ts` has the trigger words, the question to Haiku and the checks on its answer.
 - **Stored:** `rules` (up to 50, each up to 200 characters), `auto` (whether it offers).

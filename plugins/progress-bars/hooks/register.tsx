@@ -11,14 +11,14 @@ import {
   DEFAULT_KEEP,
   finishPrompts,
   fmtElapsed,
-  fmtTokens,
   foldTask,
   fraction,
   GUIDE,
   INPUT_SCHEMA,
   mark,
-  pad,
+  shortTitle,
   startPrompt,
+  stats,
   summary,
 } from './bars'
 import type { Bar, Change, Helper } from './bars'
@@ -238,13 +238,13 @@ export const register: Register = on => {
           const time = bar.startedAt === undefined ? '' : fmtElapsed(end - bar.startedAt)
           return (
             <Box key={bar.id} flexDirection="column">
-              <Box flexDirection="row" gap={2} alignItems="center">
+              <Box flexDirection="row" gap={1} alignItems="center" height={1}>
                 <Text color={tone} bold>
                   {mark(bar)}
                 </Text>
-                <Box flexGrow={1} flexShrink={1} minWidth={12}>
+                <Box flexGrow={1} flexShrink={1} minWidth={6}>
                   <Text wrap="truncate-end" bold={bar.state === 'running'}>
-                    {bar.title}
+                    {shortTitle(bar.title)}
                   </Text>
                 </Box>
                 <Box flexDirection="row" flexShrink={0}>
@@ -254,17 +254,17 @@ export const register: Register = on => {
                     </Text>
                   ))}
                 </Box>
-                <Text color={tone}>{pad(pct, 4)}</Text>
-                <Text dimColor>{pad(time, 7)}</Text>
-                <Text dimColor>{pad(bar.tokens ? `${fmtTokens(bar.tokens)} tok` : '', 9)}</Text>
+                <Box flexShrink={0}>
+                  <Text color={tone} wrap="truncate-end">{stats(pct, time, bar.tokens)}</Text>
+                </Box>
                 <Button key={`pb-x-${bar.id}`} plain dimColor label="✕" onPress={() => undefined} />
               </Box>
-              {bar.note ? <Text dimColor>{`   ${bar.note}`}</Text> : null}
+              {bar.note ? <Text dimColor wrap="truncate-end">{`  ${bar.note}`}</Text> : null}
             </Box>
           )
         })}
         {running.map(h => (
-          <Text key={h.id} dimColor wrap="truncate-end">{`   ◦ helper: ${h.label}`}</Text>
+          <Text key={h.id} dimColor wrap="truncate-end">{`  ◦ ${shortTitle(h.label, 40)}`}</Text>
         ))}
       </Box>
     )

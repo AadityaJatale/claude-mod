@@ -24,7 +24,7 @@ Since 1.6.0 the mod stays loaded and reads the switch file every half second.
 **Prompt Shaper never sends.** The automatic mode was removed in 1.2.0. The brief goes in the box to be read first. It
 starts at 150 words so ordinary prompts are left alone.
 
-**Saved Corrections asks first.** Since 1.2.0 a rule is kept only after **Yes, save**, because a rule affects every later chat.
+**Saved Corrections asks first.** Since 1.2.0 a rule is kept only after **Save**, because a rule affects every later chat.
 
 **Privacy Mask draws a blur.** Labels such as `[email]` were replaced in 1.2.0. It has no settings beyond on and off.
 
@@ -32,6 +32,13 @@ starts at 150 words so ordinary prompts are left alone.
 
 **Model & Effort's band is slim.** The context percentage was removed in 2.2.0 at the owner's request, and the band is held
 to one line so it takes little room above the prompt. Do not add the percentage back.
+
+**Model & Effort never picks Fable.** The owner asked for this in 2.3.0. Older model versions are left out too, as
+they cost as much as the current ones or more per token (pricing page, December 2026).
+
+**Every level mixes models and efforts.** The owner wants each job on the model and effort that suits it, in all three
+levels, so the levels are ranges of one ladder of pairs (`LADDER`), not one model each. Whether Opus 5.6 uses more
+tokens per task than 5.5 has not been measured.
 
 **Finished progress bars stay.** They show how long a prompt took and what it used. `autoclose` brings back the other way.
 
@@ -50,11 +57,11 @@ Not yet confirmed in the running app (tests or validation pass):
 - Chat Handoff's bar appearing and disappearing with its switch.
 - Mod Panel's ▤ button and Files page.
 - The Vestirix theme's backdrop and spinner.
-- The height of Model & Effort's slimmer band (2.2.0).
+- The height of Model & Effort's slimmer band (2.2.0), and the effort shown in it (2.2.1).
 
 Known gaps:
 
-- Model & Effort, File Tree and Theme Studio have no tests.
+- File Tree and Theme Studio have no tests; Model & Effort's cover its band, levels and cost rule, not its hooks.
 - The Switchboard says "Every mod is on until you switch it off", which is not true of Privacy Mask and Chat Handoff.
 - Token Guard's validation shows type warnings.
 

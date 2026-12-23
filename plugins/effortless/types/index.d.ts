@@ -27,6 +27,8 @@ declare module 'claude-code' {
       helperLevel: Level
       pick: Pick | null
       isJudging: boolean
+      /** The effort the app itself sends, null before the chat's first request. */
+      appEffort: string | null
     }
   }
 }

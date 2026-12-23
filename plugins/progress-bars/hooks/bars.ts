@@ -211,7 +211,19 @@ export function fmtTokens(n: number): string {
 
 export function fmtElapsed(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
+  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s` : `${Math.floor(s / 3600)}h${String(Math.floor(s / 60) % 60).padStart(2, '0')}m`
+}
+
+/** A bar's title cut to a few words, so a narrow window keeps every bar on one line. */
+export const TITLE_CHARS = 28
+export function shortTitle(title: string, max = TITLE_CHARS): string {
+  const t = title.replace(/\s+/g, ' ').trim()
+  return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`
+}
+
+/** The figures at a bar's right end, as one short piece of text: "100% 3m43s 2.5M". */
+export function stats(pct: string, time: string, tokens: number | undefined): string {
+  return [pct, time, tokens ? fmtTokens(tokens) : ''].filter(Boolean).join(' ')
 }
 
 /** A track of block characters: filled to the fraction, or a moving stretch while the length is unknown. */

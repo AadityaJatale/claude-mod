@@ -31,9 +31,9 @@ types); they are known and harmless.
 
 | Mods | Command |
 | --- | --- |
-| Chat Handoff, Mod Panel, Privacy Mask, Progress Bars, Prompt Shaper, Saved Corrections | `claude plugin test plugins/<name>` |
+| Chat Handoff, Model & Effort, Mod Panel, Privacy Mask, Progress Bars, Prompt Shaper, Saved Corrections | `claude plugin test plugins/<name>` |
 | Token Guard | `cd plugins/token-guard`, then `node --test "tests/*.spec.ts"` |
-| Model & Effort, File Tree, Theme Studio | no tests: validate, then check in the app |
+| File Tree, Theme Studio | no tests: validate, then check in the app |
 
 Tests import `expect`, `mock` and `test` from `claude-code/testing`. Every engine call the code makes must be answered
 by the test, for example `mock.store(on)`, `mock.clock(on)` or `on('ui.toast', () => ({ value: undefined }))`. The
