@@ -16,7 +16,7 @@ import { readConfig, isButtonKey, syncAgeTick } from './buttons'
 import { watchTree, sinceNow } from './listing'
 import { type Job, gitChanged, headOf, type Pending, startGit, finishGit, failAll, bashOutputOf, outcomes, proven, sync, settleBackground } from './gitstate'
 import { scheduleScan, touched, reveal } from './activity'
-import { bootRoot, openTree, followCwd, settleRoot, applyStart } from './root'
+import { bootRoot, openTree, followCwd, settleRoot } from './root'
 import { picks } from './select'
 import { grepOn } from './grep'
 import { scrollSplit, scrollPreview } from './preview'
@@ -33,7 +33,6 @@ let gitPoll: Timer | null = null
 export const register: Register = (on, options) => {
   readOptions(options)
   on('session.start', async ($, e, next) => {
-    settings.noDock = options?.start === 'off'
     guarding.outside = []
     working.workTouches = []
     working.workLast = 0
@@ -98,7 +97,6 @@ export const register: Register = (on, options) => {
     if (given === 'keys') return { text: await bindKeys($, machine.home) }
     const mine = given ? undefined : (await $.ui.panes().catch(() => [])).find(p => p.id === PANE)
     if (mine?.isShown) {
-      settings.noDock = true
       if (zjump.on) jumpClose($)
       await $.ui.close({ id: PANE }).catch(() => undefined)
       return { text: 'File tree closed.' }
@@ -106,7 +104,6 @@ export const register: Register = (on, options) => {
     const terminal = await $.session.surfaces().then(s => s.includes('terminal'), () => true)
     if (terminal && !e.presentation.isFullscreen) return { text: 'filetree shows in the sidebar, which needs the fullscreen layout. Run /tui fullscreen, then /file-tree.' }
     if (terminal && e.presentation.columns < 110) return { text: 'filetree shows in the sidebar, which needs a terminal at least 110 columns wide. Widen it, then run /file-tree.' }
-    settings.noDock = false
     const arg = given === 'open' ? '' : given
     const root = await openTree($, arg, settings.focusOnOpen || given !== '' || mine?.isPlaced === true)
     return { text: `File tree on ${shortPath(root)}${tree.mode === 'cwd' ? ' (moves with the cwd)' : ''}.` }
@@ -241,8 +238,7 @@ export const register: Register = (on, options) => {
       await $.process.run(['sh', '-c', CLEAN, 'sh', dir], { timeoutMs: 10_000 }).catch(() => undefined)
     }
     if (e.reason === 'clear' || e.reason === 'resume' || e.reason === 'other') {
-      settings.noDock = options?.start === 'off'
-      $.clock.after(0, () => void settleRoot($).then(() => applyStart($)))
+      $.clock.after(0, () => void settleRoot($))
     }
     return result
   })

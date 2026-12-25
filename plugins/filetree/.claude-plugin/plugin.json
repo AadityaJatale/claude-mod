@@ -1,6 +1,6 @@
 {
   "name": "filetree",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "description": "An IDE-style file tree for Claude Code that shows what Claude is doing and where in files",
   "types": "./types/index.d.ts",
   "author": {
@@ -97,20 +97,10 @@
         "off"
       ]
     },
-    "start": {
-      "type": "string",
-      "title": "Open at start",
-      "description": "on: the pane opens when a session starts. off: it stays closed until you run /file-tree.",
-      "default": "on",
-      "options": [
-        "on",
-        "off"
-      ]
-    },
     "root": {
       "type": "string",
       "title": "Pinned root",
-      "description": "Empty: the tree shows the session's working directory and moves with /cd. An absolute folder path, or one starting with ~: the tree opens there at session start, /clear and resume, and stays there when the session moves with /cd or Follow work. A z jump, Up, the cwd button, a double-clicked folder or /file-tree <path> re-root the tree for the session, and Follow work may move it again after that; /file-tree and /file-tree open show or hide it without moving it. A change here applies at once; changing another setting keeps the current root. A relative path, or a path that is not a folder or goes missing, is reported once and the working directory shows instead.",
+      "description": "Empty: the tree shows the session's working directory and moves with /cd. An absolute folder path, or one starting with ~: the tree shows it from session start, /clear and resume, and stays there when the session moves with /cd or Follow work. A z jump, Up, the cwd button, a double-clicked folder or /file-tree <path> re-root the tree for the session, and Follow work may move it again after that; /file-tree and /file-tree open show or hide it without moving it. A change here applies at once; changing another setting keeps the current root. A relative path, or a path that is not a folder or goes missing, is reported once and the working directory shows instead.",
       "default": ""
     },
     "focus": {

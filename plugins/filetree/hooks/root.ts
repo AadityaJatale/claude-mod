@@ -7,7 +7,7 @@ import { emptyTree, isAbsolute, posix } from './tree'
 import { loadDirs } from './listing'
 import { detectRepo, refreshGit } from './gitstate'
 import { PANE } from './consts'
-import { cwdOf, openPane, shortPath } from './util'
+import { cwdOf, openPane, retitlePane, shortPath } from './util'
 import { grepClear } from './grep'
 import { jumpClose, recordVisit } from './jump'
 import { resolve } from './git'
@@ -25,7 +25,7 @@ async function writeRoot($: EngineInterface, next: RootState): Promise<void> {
   if (changed) $.ui.invalidate('ui.render')
 }
 
-export async function reset($: EngineInterface, root: string, focus = false, ready?: Promise<void>): Promise<void> {
+export async function reset($: EngineInterface, root: string, focus = false, ready?: Promise<void>, show = focus): Promise<void> {
   const prev = await get($)
   flashing.generation += 1
   flashing.blink?.cancel()
@@ -53,7 +53,8 @@ export async function reset($: EngineInterface, root: string, focus = false, rea
   const listed = loadDirs($, [root])
   const repo = detectRepo($)
   await ready
-  if (focus || !settings.noDock) await openPane($, root, focus)
+  if (show) await openPane($, root, focus)
+  else await retitlePane($, root)
   await listed
   await repo
   await refreshGit($)
@@ -95,7 +96,7 @@ export async function bootRoot($: EngineInterface, t: FileTree, ready: Promise<v
   if (!t.root || t.nodes.length === 0 || t.root !== next.root) await reset($, next.root, false, ready)
   else {
     await ready
-    if (!settings.noDock) await openPane($, t.root)
+    await retitlePane($, t.root)
   }
 }
 
@@ -121,7 +122,7 @@ export async function openTree($: EngineInterface, arg: string, focus: boolean):
       : await pinOrCwd($, '')
   await writeRoot($, next)
   const t = await get($)
-  if (t.root !== next.root || t.nodes.length === 0) await reset($, next.root, focus)
+  if (t.root !== next.root || t.nodes.length === 0) await reset($, next.root, focus, undefined, true)
   else await openPane($, next.root, focus)
   return next.root
 }
@@ -145,18 +146,6 @@ export async function followCwd($: EngineInterface): Promise<boolean> {
   if (t.root === cwd) return false
   await reroot($, cwd, 'cwd')
   return true
-}
-
-export async function applyStart($: EngineInterface): Promise<void> {
-  const shown = (await $.ui.panes().catch(() => [])).find(p => p.id === PANE)?.isShown ?? false
-  if (settings.noDock && shown) {
-    if (zjump.on) jumpClose($)
-    await $.ui.close({ id: PANE }).catch(() => undefined)
-    return
-  }
-  if (settings.noDock || shown) return
-  const t = await get($)
-  if (t.root) await openPane($, t.root)
 }
 
 export async function settleRoot($: EngineInterface): Promise<void> {

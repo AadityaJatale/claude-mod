@@ -22,7 +22,6 @@ const JUMP_BLUR_MS = 400
 export async function renderPane($: EngineInterface, e: PaneEvent): Promise<RenderElement> {
   if (e.surface === 'terminal' && e.props.placement === 'inline') {
     if (e.viewport?.isFullscreen === false) {
-      settings.noDock = true
       void $.ui.close({ id: PANE }).catch(() => undefined)
     }
     const { Box: Empty } = $.ui.resolve(e)

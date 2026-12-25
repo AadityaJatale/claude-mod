@@ -52,7 +52,6 @@ type Settings = {
   autoCollapseDefault: boolean
   shortcutsSetting: 'auto' | 'always' | 'off'
   treemapSetting: 'auto' | 'image' | 'cells' | 'off'
-  noDock: boolean
   pinnedRoot: string
 }
 
@@ -91,7 +90,6 @@ export const settings: Settings = {
   autoCollapseDefault: false,
   shortcutsSetting: 'auto',
   treemapSetting: 'auto',
-  noDock: false,
   pinnedRoot: '',
 }
 

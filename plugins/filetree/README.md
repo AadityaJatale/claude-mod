@@ -3,7 +3,7 @@
 Based on claude-code-filetree 0.11.0 by Kurt Buhler (MIT, see `LICENSE`; icons from material-icon-theme, see
 `third-party/`). In this version the command is `/file-tree`.
 
-An IDE-style file tree in a side pane that shows what Claude is doing and where: the files it reads shimmer purple,
+An IDE-style file tree in a side pane (closed until you ask for it) that shows what Claude is doing and where: the files it reads shimmer purple,
 writes orange, git actions green. It has git status, search (names and contents), previews, diffs and a treemap.
 
 ## What it does
@@ -36,6 +36,10 @@ writes orange, git actions green. It has git status, search (names and contents)
 
 In the terminal it needs the fullscreen layout (`/tui fullscreen`) and at least 110 columns.
 
+The pane never opens by itself: not when the mod loads or reloads, not when you switch, resume or `/clear` a session.
+It opens when you run the command, press the Files button that Mod Panel adds to the footer, or click a file link
+under one of Claude's replies. A pane you opened stays until you close it.
+
 ## Keys (inside the tree; `?` shows them all)
 
 | Group | Keys |
@@ -58,7 +62,6 @@ In the terminal it needs the fullscreen layout (`/tui fullscreen`) and at least 
 | `jump` | tree and Claude | `z` also moves the session with `/cd`. |
 | `copy` | relative | What right-click copies. |
 | `work` | on | Follow Claude into another repo. |
-| `start` | on | Open the pane when a session starts. |
 | `root` | empty | A pinned root folder instead of the working folder. |
 | `focus` | on | `/file-tree` moves the keyboard into the tree. |
 | `column` | date | Right column: date, age, size, loc, files. |

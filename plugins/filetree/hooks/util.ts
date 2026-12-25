@@ -81,6 +81,12 @@ export function openPane($: EngineInterface, root: string, focus = false) {
   return $.ui.open(paneArgs(root, focus))
 }
 
+// Updates the title of a pane that is on screen. A closed pane stays closed: only the person opens it.
+export async function retitlePane($: EngineInterface, root: string): Promise<void> {
+  const shown = (await $.ui.panes().catch(() => [])).some(p => p.id === PANE && p.isShown)
+  if (shown) await openPane($, root)
+}
+
 export function focusPane($: EngineInterface, root: string, key: string): void {
   void openPane($, root, true).then(() => (key ? $.ui.focus({ requestId: PANE, key }) : undefined)).catch(() => {})
 }
